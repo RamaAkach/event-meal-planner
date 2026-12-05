@@ -130,8 +130,17 @@ Each version has two links:
 ## 7. Recommendations
 
 1. **Pilot:** export the planner as a single file, keep the event history in the team's shared OneDrive, and test it on 4–6 real events. Track wasted meals, shortages, dollars saved, staff minutes per event and fiscal follow-ups.
-2. **Long term:** move the same logic into tools the university already provides: an Excel sheet for the history and formula, and Microsoft 365 Copilot as the agent to draft emails in Outlook and send Teams reminders to record leftovers. This needs university IT approval.
-3. **Improve the math with real data:** weight recent events more heavily, tune the buffer per event type, and warn when an event type has too little history.
+2. **Long term: publish it as a free public website.**
+   - **Free for everyone:** the planner is a single HTML file, so it can be hosted as a regular website. Any university office, student group or organization that orders food for events could use it, with no account or install.
+   - **No sensitive data:** it only uses event totals (reservations, food ordered, leftovers), so it's safe to share publicly.
+   - **Optional paid features later:** to make money from it, keep the core planner free and add premium features, for example:
+     - Shared team accounts, so a whole office sees the same event history on any device
+     - Automatic email and Teams or Outlook reminders to record leftovers
+     - Direct connections to Excel, Outlook and registration systems
+     - Reports and dashboards for fiscal offices and department heads
+     - Smarter forecasting that adjusts for the season, the speaker or the weather
+   - **For UConn specifically:** the same formula could also run inside tools the university already provides, such as Excel and Microsoft 365 Copilot, if the office prefers. That would need university IT approval.
+3. **Improve the math with real data:** give recent events more weight, tune the buffer for each event type, and warn staff when an event type has too little history.
 
 ## 8. Repository contents
 
