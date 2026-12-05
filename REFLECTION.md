@@ -27,9 +27,21 @@
 
 ## How each team member contributed
 
-_Each member should confirm or rewrite their own line._
+**Tracie Le: team lead**
+- Proposed the project topic and led the team throughout the semester, keeping work on track.
+- Built the prototype, including the final Event Meal Planner.
+- Created the slides for the first presentation.
 
-- **Rama Akach:** _[fill in: e.g. prototype versions, presentation slides and video, repository and README]_
-- **Areeb Irfan:** _[fill in: e.g. speaker-booking agent concept (Update 1), …]_
-- **Pallav Singh:** _[fill in]_
-- **Tracie Le:** _[fill in: e.g. final prototype design, …]_
+**Rama Akach: video, slides and prototype updates**
+- Created and edited the slides and video for Update 2 and the final presentation.
+- Revised the prototype for each update based on feedback.
+
+**Areeb Irfan: presenter and workflow design**
+- Worked on the first presentation and update.
+- Contributed the ideas that shaped the prototype's workflow.
+- Main presenter for the first and final presentations.
+
+**Pallav Singh: feedback and Update 2 recording**
+- Suggested improvements to the prototype.
+- Recorded the Update 2 presentation.
+- Gave feedback on the final presentation.
