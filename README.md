@@ -7,7 +7,8 @@ Rama Akach · Areeb Irfan · Pallav Singh · Tracie Le
 | | |
 |---|---|
 | ▶ **Final presentation video** | [`demo/Event-Meal-Planner-final.mp4`](demo/Event-Meal-Planner-final.mp4) |
-| 🧪 **Try the prototype** | **Online:** https://ramaakach.github.io/event-meal-planner/prototype/ · **Offline:** download [`prototype/index.html`](prototype/index.html) and open it in any browser. To try it with data, import [`data/sample-events.csv`](data/sample-events.csv). |
+| ▶ **Open the final prototype** | [Open the Event Meal Planner](https://ramaakach.github.io/event-meal-planner/prototype/): runs in your browser, nothing to install. To see it with data, import [`data/sample-events.csv`](data/sample-events.csv). |
+| 📄 **Final prototype code** | [View `prototype/index.html`](https://github.com/RamaAkach/event-meal-planner/blob/main/prototype/index.html): one HTML file. Download it to run the planner offline. |
 | 📊 **Reproduce the results** | `python3 evaluation/backtest.py` |
 | 💭 **Reflection** | [`REFLECTION.md`](REFLECTION.md) |
 
@@ -116,13 +117,15 @@ Per-event results are in [`evaluation/results.csv`](evaluation/results.csv).
 
 ## 6. How the project evolved
 
-The **▶ open** links run each version in your browser (they need GitHub Pages switched on). The **code** links show the source file.
+Each version has two links:
+- **▶ Open prototype:** runs the working prototype in your browser, so you can click through it.
+- **📄 Prototype code:** shows the HTML file on GitHub, so you can read how it was built.
 
-| Version | What it did | What we learned |
-|---|---|---|
-| **Update 1 · Oct**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update1-oct-two-step-workflow.html) · [code](docs/earlier-versions/update1-oct-two-step-workflow.html) | A two-step workflow covering event planning and speaker booking | Too broad for one semester; focus on the step that matters most |
-| **Update 2 · Nov**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update2-nov-attendance-forecast.html) · [code](docs/earlier-versions/update2-nov-attendance-forecast.html) | Planning only, predicting which individual students would attend | Complex, needed student-level data, and attendance doesn't equal food eaten |
-| **Final · Dec**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/prototype/) · [code](prototype/index.html) | A food rate per event type, with a buffer, leftover tracking and email drafts | Simple, explainable, no student data, and it improves with every event |
+| Version | What it did | What we learned | ▶ Open prototype | 📄 Prototype code |
+|---|---|---|---|---|
+| **Update 1 · October** | A two-step workflow: event planning and speaker booking | Too broad for one semester. Speaker booking depends on outside speakers and is hard to automate. | [Open Update 1](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update1-oct-two-step-workflow.html) | [View Update 1 code](https://github.com/RamaAkach/event-meal-planner/blob/main/docs/earlier-versions/update1-oct-two-step-workflow.html) |
+| **Update 2 · November** | Planning only, predicting which individual students would attend | The forecast was too complex, needed student-level data, and predicted attendance instead of food | [Open Update 2](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update2-nov-attendance-forecast.html) | [View Update 2 code](https://github.com/RamaAkach/event-meal-planner/blob/main/docs/earlier-versions/update2-nov-attendance-forecast.html) |
+| **Final · December** | One food rate per event type, plus a buffer, leftover tracking and email drafts | Simple, explainable, no student data, and it improves with every event | [Open final planner](https://ramaakach.github.io/event-meal-planner/prototype/) | [View final planner code](https://github.com/RamaAkach/event-meal-planner/blob/main/prototype/index.html) |
 
 ## 7. Recommendations
 
