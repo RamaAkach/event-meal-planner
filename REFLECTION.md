@@ -35,6 +35,7 @@
 **Rama Akach: video, slides and prototype updates**
 - Created and edited the slides and video for Update 2 and the final presentation.
 - Revised the prototype for each update based on feedback.
+- Helped keep the team on track with deadlines and deliverables.
 
 **Areeb Irfan: presenter and workflow design**
 - Worked on the first presentation and update.
