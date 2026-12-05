@@ -6,8 +6,8 @@ Rama Akach · Areeb Irfan · Pallav Singh · Tracie Le
 
 | | |
 |---|---|
-| ▶ **Final presentation video** | [`demo/Event-Meal-Planner-final.mp4`](demo/Event-Meal-Planner-final.mp4) · _[add YouTube or Drive link here]_ |
-| 🧪 **Try the prototype** | Open [`prototype/index.html`](prototype/index.html) in any browser · live team version: https://claude.ai/artifact/XtYRrvesHZ2b4MRYxcx5pL |
+| ▶ **Final presentation video** | [`demo/Event-Meal-Planner-final.mp4`](demo/Event-Meal-Planner-final.mp4) |
+| 🧪 **Try the prototype** | **Online:** https://ramaakach.github.io/event-meal-planner/prototype/ · **Offline:** download [`prototype/index.html`](prototype/index.html) and open it in any browser. To try it with data, import [`data/sample-events.csv`](data/sample-events.csv). |
 | 📊 **Reproduce the results** | `python3 evaluation/backtest.py` |
 | 💭 **Reflection** | [`REFLECTION.md`](REFLECTION.md) |
 
@@ -51,14 +51,24 @@ No student names or emails are used: only event totals.
 
 ## 3. How to run it
 
-**Option A: in a browser (no install).**
-1. Open `prototype/index.html` in Chrome, Edge, Firefox or Safari.
-2. Expand **"Past events and food rates"**, click **Import CSV**, and choose `data/sample-events.csv`.
-3. Plan an event in Step 1, then record its leftovers in Step 2.
+The planner is a single file. There's nothing to install, and no account is needed.
 
-When opened as a file, data is saved in that browser only ("This device only"). Use **Export all events** to back it up.
+**1. Open it**
+- **Online:** https://ramaakach.github.io/event-meal-planner/prototype/
+- **Offline:** download `prototype/index.html` and double-click it.
 
-**Option B: the live team version.** https://claude.ai/artifact/XtYRrvesHZ2b4MRYxcx5pL. It needs a Claude account, and saved events are shared with the team.
+**2. Load the sample data**
+- Download [`data/sample-events.csv`](data/sample-events.csv).
+- In the planner, open **"Past events and food rates"**, click **Import CSV**, choose the file, then click **Add 15 events**.
+
+**3. Try it**
+- **Step 1:** plan an event, for example a career panel with 30 reservations, and click **Calculate**.
+- **Step 2:** after the event, record the leftovers.
+- **Accuracy:** open **"Accuracy on past events"** to see the backtest.
+
+Data is saved in your own browser only. Use **Export all events** to back it up.
+
+**Team version on Claude** (shared event list, needs a Claude account): https://claude.ai/artifact/XtYRrvesHZ2b4MRYxcx5pL
 
 **Reproduce the evaluation:**
 ```bash
