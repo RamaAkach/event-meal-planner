@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Event Meal Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: step rail left, working panel center, activity log right; stacks to one column on phones */
+:root{
+  --bg:#F4F5F2; --surface:#FFFFFF; --sunk:#ECEEEA; --ink:#141A24; --muted:#5B6472; --line:#D9DDD6;
+  --staff:#0B2A55; --staff-tint:#E3E9F3; --ai:#0B7268; --ai-tint:#DDF0EC; --fiscal:#8A5A00; --fiscal-tint:#F6ECD6;
+  --good:#2E6B1F; --warn:#9A5B00; --bad:#A12C2C;
+  --display:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E131A; --surface:#161D27; --sunk:#111821; --ink:#E7EBF0; --muted:#97A1AF; --line:#2A3441;
+  --staff:#9DB9F2; --staff-tint:#1C2A40; --ai:#5FD0C2; --ai-tint:#143430; --fiscal:#E6B85C; --fiscal-tint:#3A2E14;
+  --good:#8BD37A; --warn:#F0B35A; --bad:#F08A8A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E131A; --surface:#161D27; --sunk:#111821; --ink:#E7EBF0; --muted:#97A1AF; --line:#2A3441;
+  --staff:#9DB9F2; --staff-tint:#1C2A40; --ai:#5FD0C2; --ai-tint:#143430; --fiscal:#E6B85C; --fiscal-tint:#3A2E14;
+  --good:#8BD37A; --warn:#F0B35A; --bad:#F08A8A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font:600 26px/1.15 var(--display);margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:18px;align-items:start}
+@media (max-width:1020px){.grid{grid-template-columns:220px minmax(0,1fr)}.log{grid-column:1/-1}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.rail{padding:14px 10px;display:flex;flex-direction:column;gap:14px}
+.phase h3{font:600 13px var(--display);margin:0 6px 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rail button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.rail button:hover:not([disabled]){background:var(--sunk)}
+.rail button:focus-visible{outline:2px solid var(--staff);outline-offset:1px}
+.rail button[disabled]{cursor:default;opacity:.45}
+.rail button.on{background:var(--sunk);font-weight:600}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:500 10.5px var(--mono);color:var(--muted)}
+.done .dot{background:var(--good);border-color:var(--good);color:var(--surface)}
+.on .dot{border-color:var(--ink);color:var(--ink)}
+.who{font:500 10.5px var(--mono);padding:1px 6px;border-radius:4px}
+.who.staff{background:var(--staff-tint);color:var(--staff)}
+.who.ai{background:var(--ai-tint);color:var(--ai)}
+.who.both{background:var(--sunk);color:var(--muted)}
+main.panel{padding:22px clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px;min-width:0}
+.stephead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h2{font:600 21px/1.2 var(--display);margin:2px 0 0}
+.lead{margin:0;color:var(--muted);max-width:66ch}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.ai{background:var(--ai-tint);border-color:transparent}
+.card.fiscal{background:var(--fiscal-tint);border-color:transparent}
+.card h4{margin:0;font:600 14px var(--display)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+input,select,textarea{font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+textarea{font:13px/1.5 var(--mono);min-height:210px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--staff);outline-offset:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:500 14px var(--body);border-radius:7px;padding:8px 14px;cursor:pointer;border:1px solid transparent}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn.staff{background:var(--staff);color:var(--surface)}
+.btn.ai{background:var(--ai);color:var(--surface)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.sim{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.note{font-size:12.5px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+.stat b{display:block;font:600 22px var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:500 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.bar{height:8px;background:var(--sunk);border-radius:4px;width:110px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ai)}
+.pill{display:inline-block;font:500 12px var(--mono);padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+.flag{border-left:3px solid var(--warn);border-radius:0;padding:4px 10px;font-size:13.5px}
+pre.out{white-space:pre-wrap;font:13px/1.55 var(--mono);margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
+.range{position:relative;height:38px;margin:4px 0 2px}
+.range .track{position:absolute;top:16px;left:0;right:0;height:6px;background:var(--sunk);border-radius:3px}
+.range .band{position:absolute;top:13px;height:12px;background:var(--ai);opacity:.35;border-radius:3px}
+.range .tick{position:absolute;top:6px;width:2px;height:26px}
+.range .tick em{position:absolute;top:28px;transform:translateX(-50%);font:500 11px var(--mono);white-space:nowrap;font-style:normal}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.log{padding:14px 14px;display:flex;flex-direction:column;gap:10px;max-height:760px;overflow:auto}
+.log h3{font:600 14px var(--display);margin:0}
+.entry{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:13px;align-items:start}
+.entry .t{font:11px var(--mono);color:var(--muted);grid-column:2}
+.empty{color:var(--muted);font-size:13px}
+.banner{background:var(--sunk);border-radius:8px;padding:12px 14px;font-size:14px}
+.spk{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.spk:last-child{border-bottom:0}
+@media (prefers-reduced-motion:no-preference){.fresh{animation:in .35s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<style>
+/* Version B additions: tabs, event list, data tools. Same tokens as the team prototype. */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{all:unset;cursor:pointer;padding:9px 14px;font:500 14px var(--body);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--staff);font-weight:600}
+.tabs button:focus-visible{outline:2px solid var(--staff);outline-offset:2px}
+.page{display:flex;flex-direction:column;gap:18px}
+.evrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.evrow:last-child{border-bottom:0}
+.evrow h4{margin:0;font:600 15px var(--display)}
+@media (max-width:640px){.evrow{grid-template-columns:minmax(0,1fr)}}
+.examplebar{background:var(--fiscal-tint);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.btn.small{padding:5px 10px;font-size:13px}
+a.btn{text-decoration:none;display:inline-block}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:20}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;align-items:start}
+.confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sunk);border-radius:8px;padding:10px 12px}
+.file{font-size:13px}
+td.num,th.num{text-align:right}
+.okc{color:var(--good)} .badc{color:var(--bad)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:13.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">UConn graduate programs · Step 1 · Plan and pre-approve</div>
+      <h1>Event Meal Planner</h1>
+      <p class="sub">Forecast real turnout from your own attendance history, draft the meal pre-approval, size the catering order at the cutoff, and keep a record fiscal can check. The agent drafts and computes; you approve anything that leaves the office.</p>
+    </div>
+  </header>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="app"></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- storage ---------- */
+const KEY="gradEventsMealPlanner.v1";
+function load(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return null}}
+let saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}},200)}
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+(+n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const uid=()=>Math.random().toString(36).slice(2,10);
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function qnorm(p){const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742];const pl=.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+/* Student emails never get stored: they become a stable pseudonymous ID in the browser */
+function pidOf(email){const s=String(email).trim().toLowerCase();let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return"S-"+(h>>>0).toString(36).toUpperCase().padStart(7,"0")}
+const EMAIL_RE=/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+function parseCSV(text){const rows=[];let row=[],f="",q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}if(f!==""||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==""))}
+function col(header,...names){const h=header.map(x=>x.trim().toLowerCase());for(const n of names){const i=h.findIndex(x=>x.includes(n));if(i>=0)return i}return-1}
+function toISO(s){s=String(s||"").trim();if(!s)return"";if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const d=new Date(s);if(isNaN(d))return"";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+const dOf=iso=>new Date(iso+"T12:00:00");
+const fmtD=(iso,o)=>iso?dOf(iso).toLocaleDateString("en-US",o||{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
+function fmtTime(t){if(!t)return"";const[h,m]=t.split(":").map(Number);return((h+11)%12+1)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM")}
+function minusBusinessDays(iso,n){const d=dOf(iso);let k=0;while(k<n){d.setDate(d.getDate()-1);const w=d.getDay();if(w!==0&&w!==6)k++}return d.toISOString().slice(0,10)}
+const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const yes=v=>/^(1|y|yes|true|attended|present|checked in|x)$/i.test(String(v).trim());
+const inPersonClass=f=>f==="Virtual"?"virtual":"inperson";
+
+/* ---------- defaults and example data ---------- */
+const BASE_TYPES=["Evening talk with food","Career panel","Hands-on workshop","Networking reception","Info session"];
+function defaults(){return{settings:{dept:"Graduate Business Programs, UConn Stamford",me:"",myEmail:"",fiscalEmail:"",catererName:"",catererEmail:"",budget:18,tray:10,ratio:2,cutoffDays:3,walk:1,cover:95},history:[],att:{},events:[],example:false}}
+
+function exampleData(){
+  const r=rng(11);const pool=[];for(let i=0;i<95;i++)pool.push({email:`student${String(i+1).padStart(3,"0")}@example.edu`,u:.22+.72*r()});
+  const fac={"Evening talk with food":1,"Career panel":.93,"Hands-on workshop":1.12,"Networking reception":.86,"Info session":.8};
+  const names={"Evening talk with food":["Careers in Risk Analytics","Life as a Data Scientist","AI in Financial Services","From MSBAPM to Product"],"Career panel":["Consulting Careers Panel","Women in Analytics Panel","Alumni in FinTech"],"Hands-on workshop":["Tableau Workshop","SQL for Interviews","Python Bootcamp Night"],"Networking reception":["Fall Networking Night","Employer Mixer","Alumni Reception"],"Info session":["Internship Info Session","CPT Info Session"]};
+  const plan=[["2025-09-11","Evening talk with food","In person"],["2025-09-18","Career panel","In person"],["2025-09-25","Hands-on workshop","In person"],["2025-10-02","Networking reception","In person"],["2025-10-09","Evening talk with food","In person"],["2025-10-16","Career panel","Virtual"],["2025-10-23","Info session","Virtual"],["2025-11-06","Evening talk with food","In person"],["2025-11-13","Hands-on workshop","In person"],["2026-02-05","Career panel","In person"],["2026-02-12","Evening talk with food","In person"],["2026-02-26","Networking reception","In person"],["2026-03-05","Hands-on workshop","In person"],["2026-03-26","Evening talk with food","Hybrid"],["2026-04-09","Career panel","In person"],["2026-09-17","Evening talk with food","In person"],["2026-09-24","Info session","Virtual"],["2026-10-01","Hands-on workshop","In person"],["2026-10-08","Networking reception","In person"],["2026-10-22","Evening talk with food","In person"],["2026-11-05","Career panel","In person"]];
+  const history=[],att={};const used={};
+  plan.forEach(([date,type,format])=>{
+    used[type]=(used[type]||0)+1;const nm=names[type][(used[type]-1)%names[type].length];
+    const R=format==="Virtual"?30+Math.floor(r()*20):17+Math.floor(r()*20);
+    const pick=pool.slice().sort(()=>r()-.5).slice(0,R);let A=0;
+    const f=fac[type]*(format==="Virtual"?.74:1);
+    pick.forEach(p=>{const a=r()<Math.min(.96,p.u*f)?1:0;A+=a;att[date+"|"+pidOf(p.email)]=a});
+    const walk=format==="Virtual"?0:Math.floor(r()*3);
+    history.push({id:uid(),date,name:nm,type,format,rsvps:R,attended:A+walk,ordered:format==="Virtual"?null:R,src:"example"});
+  });
+  const rsvps=pool.slice().sort(()=>r()-.5).slice(0,22).map(p=>pidOf(p.email));
+  for(let i=0;i<3;i++)rsvps.push(pidOf(`newstudent${i+1}@example.edu`));
+  const ev=newEvent({name:"Careers in Quantitative Finance",date:"2026-12-10",time:"17:30",format:"In person",type:"Evening talk with food",expected:25,location:"Stamford campus, Room 107"});
+  ev.example=true;ev.exampleRsvps=rsvps;
+  return{history,att,events:[ev]};
+}
+function newEvent(o){const s=DB.settings;return Object.assign({id:uid(),name:"",date:"",time:"17:30",format:"In person",type:BASE_TYPES[0],expected:25,location:"",budget:s.budget,tray:s.tray,done:[],pre:null,preText:"",fiscal:{status:"draft",sentOn:"",q:"",a:"",approvedHead:"",approvedAmt:""},rsvps:null,rsvpCount:"",rsvpSource:"",cut:null,order:null,override:"",reason:"",catererText:"",actual:"",signedPids:null,memo:"",closed:false,log:[]},o||{})}
+
+let DB=load();
+if(!DB){DB=defaults();const ex=exampleData();DB.history=ex.history;DB.att=ex.att;DB.events=ex.events;DB.example=true;save()}
+const UI={tab:"events",ev:null,step:0,busy:false,confirm:null,histForm:false};
+
+/* ---------- forecasting ---------- */
+function typeStats(type,format,excludeId){
+  const cls=inPersonClass(format);
+  const rows=DB.history.filter(h=>h.id!==excludeId&&+h.rsvps>0&&inPersonClass(h.format)===cls);
+  const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]),0);
+  const overall=rows.length?sum(rows,"attended")/sum(rows,"rsvps"):(cls==="virtual"?.45:.6);
+  const T=rows.filter(h=>h.type===type);const m=15;
+  const rate=Math.min(.98,(sum(T,"attended")+m*overall)/(sum(T,"rsvps")+m));
+  const base=T.length>=3?T:rows;let v=.0049;
+  if(base.length>=3){const mu=sum(base,"attended")/sum(base,"rsvps");v=base.reduce((s,h)=>s+(+h.rsvps)*Math.pow(h.attended/h.rsvps-mu,2),0)/sum(base,"rsvps")}
+  return{rate,overall,rows:T,all:rows,varRate:Math.max(v,.0016),cls};
+}
+function spread(n,st){return Math.max(Math.sqrt(n*st.rate*(1-st.rate)),n*Math.sqrt(st.varRate))}
+function forecastPre(ev){const st=typeStats(ev.type,ev.format,null);const n=+ev.expected||0;const mean=n*st.rate;const sd=spread(n,st);const z=qnorm(DB.settings.cover/100);const head=Math.max(1,Math.ceil(mean+z*sd));return{rate:st.rate,overall:st.overall,nSimilar:st.rows.length,similar:st.rows.map(h=>h.id),mean,sd,lo:Math.max(0,Math.floor(mean-1.28*sd)),hi:Math.ceil(mean+1.28*sd),head,total:head*(+ev.budget)}}
+function personHist(pid,beforeDate){let inv=0,att=0;for(const k in DB.att){const i=k.indexOf("|");if(k.slice(i+1)===pid&&k.slice(0,i)<beforeDate){inv++;att+=DB.att[k]}}return{inv,att}}
+function forecastCut(ev){
+  const st=typeStats(ev.type,ev.format,null);const a=2;
+  let rows;
+  if(ev.rsvps&&ev.rsvps.length){const idx={};for(const k in DB.att){const i=k.indexOf("|");const d=k.slice(0,i);if(d>=ev.date)continue;const p=k.slice(i+1);(idx[p]=idx[p]||{inv:0,att:0});idx[p].inv++;idx[p].att+=DB.att[k]}
+    rows=ev.rsvps.map(pid=>{const h=idx[pid]||{inv:0,att:0};return{pid,inv:h.inv,att:h.att,p:Math.min(.97,Math.max(.03,(h.att+a*st.rate)/(h.inv+a)))}})}
+  else{const n=+ev.rsvpCount||0;rows=Array.from({length:n},(_,i)=>({pid:"(no list)",inv:0,att:0,p:st.rate}))}
+  const n=rows.length;const walk=ev.format==="Virtual"?0:+DB.settings.walk;
+  const mean=rows.reduce((s,x)=>s+x.p,0)+walk;
+  const extra=Math.max(0,n*n*st.varRate-n*st.rate*(1-st.rate));
+  const sd=Math.sqrt(rows.reduce((s,x)=>s+x.p*(1-x.p),0)+walk+extra);
+  const q=DB.settings.ratio/(DB.settings.ratio+1);const raw=mean+qnorm(q)*sd;const whole=Math.max(1,Math.ceil(raw));
+  const tray=+ev.tray>1?Math.ceil(whole/ev.tray)*ev.tray:whole;
+  const cap=+ev.fiscal.approvedHead||(ev.pre?ev.pre.head:Infinity);const rec=Math.min(tray,cap);
+  return{n,rows,known:rows.filter(x=>x.inv>0).length,walk,mean,sd,q,raw,whole,tray,cap,rec,lo:Math.max(0,Math.floor(mean-1.28*sd)),hi:Math.ceil(mean+1.28*sd),capped:tray>cap,listBased:!!(ev.rsvps&&ev.rsvps.length)};
+}
+function backtest(){
+  const q=DB.settings.ratio/(DB.settings.ratio+1),z=qnorm(q),tray=+DB.settings.tray,budget=+DB.settings.budget;
+  const rows=DB.history.filter(h=>+h.rsvps>0&&h.format!=="Virtual").sort((a,b)=>a.date<b.date?-1:1).map(h=>{
+    const st=typeStats(h.type,h.format,h.id);const n=+h.rsvps;const mean=n*st.rate+ +DB.settings.walk;const sd=Math.sqrt(spread(n,st)**2+ +DB.settings.walk);
+    let order=Math.max(1,Math.ceil(mean+z*sd));if(tray>1)order=Math.ceil(order/tray)*tray;
+    const A=+h.attended;const base=h.ordered?+h.ordered:n;
+    return{h,mean,lo:Math.max(0,Math.floor(mean-1.28*sd)),hi:Math.ceil(mean+1.28*sd),order,base,A,wPlan:Math.max(0,order-A),wBase:Math.max(0,base-A),sPlan:A>order,sBase:A>base,inR:A>=Math.floor(mean-1.28*sd)&&A<=Math.ceil(mean+1.28*sd)}});
+  const t={n:rows.length,wPlan:0,wBase:0,sPlan:0,sBase:0,inR:0,absErrPlan:0,absErrBase:0};
+  rows.forEach(x=>{t.wPlan+=x.wPlan;t.wBase+=x.wBase;t.sPlan+=x.sPlan;t.sBase+=x.sBase;t.inR+=x.inR;t.absErrPlan+=Math.abs(x.mean-x.A);t.absErrBase+=Math.abs(x.h.rsvps-x.A)});
+  t.saved=(t.wBase-t.wPlan)*budget;return{rows,t};
+}
+
+/* ---------- drafted text ---------- */
+const S_=()=>DB.settings;
+const sig=()=>[S_().me||"[Your name]",S_().dept].join("\n");
+function whenLabel(ev){return fmtD(ev.date,{weekday:"long",month:"long",day:"numeric",year:"numeric"})+(ev.time?" at "+fmtTime(ev.time):"")}
+function preText(ev){const f=ev.pre;return`MEAL PRE-APPROVAL REQUEST
+
+Department:        ${S_().dept}
+Requested by:      ${S_().me||"[Your name]"}
+Event:             ${ev.name}
+Date and time:     ${whenLabel(ev)}
+Location:          ${ev.location||"[Room]"}
+Format:            ${ev.format}
+Business purpose:  Professional development event for graduate
+                   students.
+
+Headcount requested:  ${f.head}
+Per-person amount:    ${money(ev.budget)}
+Total not to exceed:  ${money(f.total)}
+
+Basis for headcount:
+  We expect about ${ev.expected} RSVPs. Our past ${ev.type.toLowerCase()} events
+  (${f.nSimilar} on record) had a ${Math.round(f.rate*100)}% show rate.
+  Forecast attendance is ${f.mean.toFixed(1)} (likely ${f.lo}–${f.hi}).
+  The request covers the high end so the final order, placed
+  ${S_().cutoffDays} business days before the event, stays within budget.`}
+function fiscalReply(ev){const f=ev.pre;return`Hi,
+
+Thanks for your question about the ${ev.name} pre-approval.
+
+We requested ${f.head} meals rather than one per expected RSVP because our ${ev.type.toLowerCase()} events have averaged a ${Math.round(f.rate*100)}% show rate across ${f.nSimilar} past events. With about ${ev.expected} RSVPs we forecast ${f.mean.toFixed(1)} attendees, and ${f.head} covers the high end of that range.
+
+We set the final order ${S_().cutoffDays} business days before the event from the actual RSVP list, and it will not exceed ${f.head} meals (${money(f.total)}). After the event we will send a short note comparing the order with actual attendance.
+
+I'm happy to share the attendance history if that would help.
+
+Best,
+${sig()}`}
+function catererText(ev){return`Hello${S_().catererName?" "+S_().catererName.split(" ")[0]:""},
+
+I'd like to confirm our catering order for ${ev.name}.
+
+Date and time:  ${whenLabel(ev)}
+Location:       ${ev.location||"[Room]"}
+Headcount:      ${ev.order} people
+Budget:         ${money(ev.budget)} per person, ${money(ev.order*ev.budget)} total
+
+Please confirm the order and let me know your setup time.
+
+Thank you,
+${sig()}`}
+function memoText(ev){const c=ev.cut;const a=+ev.actual;const base=c.n;return`Re: ${ev.name} (${fmtD(ev.date)}), catering summary
+
+Approved maximum:   ${c.cap===Infinity?"n/a":c.cap+" meals"} at ${money(ev.budget)}
+Order placed:       ${ev.order} meals (${money(ev.order*ev.budget)})
+Actual attendance:  ${a}
+
+At the catering cutoff we had ${base} RSVPs. ${c.listBased?`Using each registrant's
+records (${c.known} of ${base} had registered for past events), we`:"Using our past show rates, we"} forecast
+${c.mean.toFixed(1)} attendees (likely ${c.lo}–${c.hi}). Per office policy the order
+was set at the ${Math.round(c.q*100)}th percentile of that forecast${c.tray!==c.whole?`, rounded to the
+caterer's groups of ${ev.tray}`:""}${ev.reason?`. Staff adjusted the order: ${ev.reason}`:""}.
+
+Attendance ${a>=c.lo&&a<=c.hi?"fell within":"fell outside"} the predicted range. Unused meals: ${Math.max(0,ev.order-a)},
+compared with ${Math.max(0,base-a)} had we ordered one meal per RSVP${a>ev.order?`.
+We were short by ${a-ev.order} meals`:""}.
+
+${sig()}`}
+
+/* ---------- steps ---------- */
+const STEPS=[{t:"Event request",who:"staff"},{t:"Turnout forecast",who:"ai"},{t:"Meal pre-approval form",who:"ai"},{t:"Fiscal approval",who:"staff"},{t:"Catering order at cutoff",who:"both"},{t:"After the event",who:"both"}];
+const WHO={staff:"Staff",ai:"AI",both:"AI + staff"};
+const cur=()=>DB.events.find(e=>e.id===UI.ev);
+const isDone=(ev,i)=>ev.done.includes(i);
+function finish(ev,i){if(!isDone(ev,i))ev.done.push(i);if(UI.step===i&&i<STEPS.length-1)UI.step=i+1}
+const reachable=(ev,i)=>i===0||isDone(ev,i-1)||isDone(ev,i);
+function log(ev,who,text){ev.log.unshift({who,text,t:new Date().toISOString()})}
+const virtual=ev=>ev.format==="Virtual";
+function nextAction(ev){if(ev.closed)return["Closed","good"];for(let i=0;i<STEPS.length;i++)if(!isDone(ev,i)){if(i===3&&ev.fiscal.status==="sent")return["Waiting on fiscal","warn"];if(i===3&&ev.fiscal.status==="question")return["Fiscal asked a question","warn"];if(i===4){const cd=minusBusinessDays(ev.date,S_().cutoffDays);return[cd<=todayISO()?"Order due now":"Order by "+fmtD(cd,{month:"short",day:"numeric"}),cd<=todayISO()?"bad":""]}return["Next: "+STEPS[i].t.toLowerCase(),""]}return["Ready to close",""]}
+
+/* ---------- output widgets ---------- */
+function outBox(id,text,opts){opts=opts||{};const mail=opts.to!==undefined?`<a class="btn ghost small" href="${esc("mailto:"+encodeURIComponent(opts.to||"")+"?subject="+encodeURIComponent(opts.subject||"")+"&body="+encodeURIComponent(text))}" target="_blank" rel="noopener">Open in email</a>`:"";
+  return`<label for="${id}" class="note">${opts.label||"Edit before sending"}</label><textarea id="${id}" data-f="${opts.field}" style="min-height:${opts.h||260}px">${esc(text)}</textarea>
+  <div class="actions"><button class="btn ghost small" type="button" data-act="copy" data-src="${id}">Copy text</button>${mail}${opts.file?`<button class="btn ghost small" type="button" data-act="dl" data-src="${id}" data-name="${esc(opts.file)}">Download .txt</button>`:""}</div>`}
+function railHTML(ev){let h=`<div class="phase"><h3>${esc(ev.name||"New event")}</h3>`;STEPS.forEach((s,i)=>{const cls=(isDone(ev,i)?"done ":"")+(UI.step===i?"on":"");h+=`<button type="button" class="${cls}" data-go="${i}" ${reachable(ev,i)?"":"disabled"} aria-current="${UI.step===i?"step":"false"}"><span class="dot">${isDone(ev,i)?"✓":"1."+(i+1)}</span><span>${s.t}</span><span class="who ${s.who}">${WHO[s.who]}</span></button>`});h+=`</div><div class="legend"><span><i style="background:var(--staff)"></i>Staff decides</span><span><i style="background:var(--ai)"></i>Agent drafts</span></div>`;return h}
+function logHTML(ev){let h=`<h3>Activity log</h3>`;if(!ev.log.length)return h+`<p class="empty">Every agent action and staff decision for this event appears here, newest first.</p>`;ev.log.forEach(e=>{const c=e.who==="AI"?"ai":e.who==="Staff"?"staff":"both";h+=`<div class="entry"><span class="who ${c}">${esc(e.who)}</span><span>${esc(e.text)}</span><span class="t">${new Date(e.t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div>`});return h}
+function head(ev,i,lead){const s=STEPS[i];return`<div class="stephead"><div><div class="eyebrow">Step 1.${i+1} · ${WHO[s.who]}</div><h2>${s.t}</h2></div>${isDone(ev,i)?'<span class="pill good">Complete</span>':'<span class="pill">In progress</span>'}</div><p class="lead">${lead}</p>`}
+const busy=()=>UI.busy?"disabled":"";
+function skipCard(ev,i){return`<div class="banner">Virtual event: no catering, so this step is skipped. ${isDone(ev,i)?"":`<div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" data-act="skip">Continue</button></div>`}</div>`}
+function typeOptions(sel){const set=new Set([...BASE_TYPES,...DB.history.map(h=>h.type)]);return[...set].map(o=>`<option ${o===sel?"selected":""}>${esc(o)}</option>`).join("")}
+
+function rangeHTML(c,n){const max=Math.max(n,c.cap===Infinity?0:c.cap,c.hi)+2;const pct=x=>Math.min(100,x/max*100);return`<div class="range" aria-hidden="true"><div class="track"></div><div class="band" style="left:${pct(c.lo)}%;width:${pct(c.hi)-pct(c.lo)}%"></div>
+ <div class="tick" style="left:${pct(c.mean)}%;background:var(--ai)"><em style="color:var(--ai)">exp ${c.mean.toFixed(1)}</em></div>
+ <div class="tick" style="left:${pct(c.rec)}%;background:var(--staff)"><em style="color:var(--staff);top:-14px">order ${c.rec}</em></div>
+ <div class="tick" style="left:${pct(n)}%;background:var(--muted)"><em style="color:var(--muted)">RSVPs ${n}</em></div></div><div style="height:14px"></div>`}
+function flags(c,ev){const f=[];if(c.capped)f.push(`The policy order (${c.tray}) is above the approved maximum of ${c.cap}. Ask fiscal for an amendment or close registration.`);if(c.n&&c.mean<c.n*.5)f.push("Forecast is under half of RSVPs. Consider one more reminder email before the cutoff.");if(c.listBased&&c.n-c.known>c.n*.4)f.push(`${c.n-c.known} of ${c.n} registrants have no attendance history, so the range is wider than usual.`);if(!c.listBased)f.push("No RSVP list loaded, so everyone gets the same show rate. Upload the list for a per-person forecast.");return f.map(x=>`<div class="flag">${esc(x)}</div>`).join("")}
+
+const VIEWS=[
+ (ev,i)=>head(ev,i,"Enter the event once. The forecast, the pre-approval form, the catering email and the fiscal note all read from this record.")+`
+ <div class="card"><div class="form">
+  <label for="f-name">Event name<input id="f-name" data-ev="name" value="${esc(ev.name)}" placeholder="e.g. Careers in Risk Analytics"></label>
+  <label for="f-date">Date<input id="f-date" type="date" data-ev="date" value="${esc(ev.date)}"></label>
+  <label for="f-time">Start time<input id="f-time" type="time" data-ev="time" value="${esc(ev.time)}"></label>
+  <label for="f-loc">Location<input id="f-loc" data-ev="location" value="${esc(ev.location)}" placeholder="Room or Teams"></label>
+  <label for="f-format">Format<select id="f-format" data-ev="format">${["In person","Hybrid","Virtual"].map(o=>`<option ${o===ev.format?"selected":""}>${o}</option>`).join("")}</select></label>
+  <label for="f-type">Event type<select id="f-type" data-ev="type">${typeOptions(ev.type)}</select></label>
+  <label for="f-exp">Expected RSVPs<input id="f-exp" type="number" min="1" data-ev="expected" value="${esc(ev.expected)}"></label>
+  <label for="f-bud">Per-person budget ($)<input id="f-bud" type="number" min="1" data-ev="budget" value="${esc(ev.budget)}"></label>
+  <label for="f-tray">Caterer serves in groups of<input id="f-tray" type="number" min="1" data-ev="tray" value="${esc(ev.tray)}"></label>
+ </div><p class="note" id="req-err" style="color:var(--bad);margin:0" hidden></p></div>
+ <div class="actions"><button class="btn staff" type="button" data-act="submitReq">${isDone(ev,i)?"Save changes":"Save event request"}</button>${isDone(ev,i)?'<span class="note">Saving changes resets the forecast and later steps.</span>':""}</div>`,
+
+ (ev,i)=>head(ev,i,"There's no RSVP list yet, so the agent sizes the pre-approval from show rates at your past events of the same type and format.")+
+ (!ev.pre?`<div class="actions"><button class="btn ai" type="button" data-act="runPre" ${busy()}>${UI.busy?"Forecasting…":"Run forecast"}</button><span class="note">${DB.history.length} past events on record</span></div>`:
+ `<div class="card ai fresh"><h4>Forecast for ${esc(ev.name)}</h4><div class="stats">
+  <div class="stat"><b>${Math.round(ev.pre.rate*100)}%</b><span>Show rate, ${ev.pre.nSimilar} past “${esc(ev.type)}” events</span></div>
+  <div class="stat"><b>${ev.pre.mean.toFixed(1)}</b><span>Expected attendance</span></div>
+  <div class="stat"><b>${ev.pre.lo}–${ev.pre.hi}</b><span>Likely range (80%)</span></div>
+  <div class="stat"><b>${ev.pre.head}</b><span>Headcount to pre-approve</span></div></div>
+  <p class="note" style="margin:0">The pre-approval covers the ${DB.settings.cover}th percentile, so the final order should come in at or below it. ${ev.pre.nSimilar<3?`Only ${ev.pre.nSimilar} similar events on record, so the rate leans on your overall ${Math.round(ev.pre.overall*100)}% average.`:""}</p></div>
+  ${ev.pre.nSimilar?`<details class="card"><summary><b>Past events used</b> <span class="note">· ${ev.pre.nSimilar} events</span></summary><div class="tbl"><table><thead><tr><th>Date</th><th>Event</th><th>Format</th><th class="num">RSVPs</th><th class="num">Attended</th><th class="num">Show rate</th></tr></thead><tbody>${DB.history.filter(h=>ev.pre.similar.includes(h.id)).sort((a,b)=>a.date<b.date?1:-1).map(h=>`<tr><td>${fmtD(h.date,{month:"short",day:"numeric",year:"2-digit"})}</td><td>${esc(h.name)}</td><td>${esc(h.format)}</td><td class="num">${h.rsvps}</td><td class="num">${h.attended}</td><td class="num">${Math.round(h.attended/h.rsvps*100)}%</td></tr>`).join("")}</tbody></table></div></details>`:""}
+  ${isDone(ev,i)?`<div class="actions"><button class="btn ghost small" type="button" data-act="rerunPre">Rerun forecast</button></div>`:`<div class="actions"><button class="btn staff" type="button" data-act="next">Use this forecast</button><button class="btn ghost" type="button" data-act="rerunPre">Rerun</button></div>`}`),
+
+ (ev,i)=>head(ev,i,"The agent fills in the meal pre-approval form from the event record and the forecast. Edit anything, then copy it into the form or send it to fiscal.")+
+ (virtual(ev)?skipCard(ev,i):!ev.preText?`<div class="actions"><button class="btn ai" type="button" data-act="runDraftPre" ${busy()}>${UI.busy?"Drafting…":"Draft pre-approval form"}</button></div>`:
+ `<div class="card ai fresh"><h4>Pre-approval form</h4>${outBox("t-pre",ev.preText,{field:"preText",to:S_().fiscalEmail,subject:"Meal pre-approval: "+ev.name+", "+fmtD(ev.date),file:"pre-approval-"+ev.date+".txt",h:330})}</div>
+ ${isDone(ev,i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Form is ready</button></div>`}`),
+
+ (ev,i)=>{if(virtual(ev))return head(ev,i,"")+skipCard(ev,i);const F=ev.fiscal;return head(ev,i,"Send the form from your own account, then record what fiscal says here. If they ask a question, paste it in and the agent drafts a reply from your attendance data.")+
+ `<div class="card fiscal"><h4>Fiscal status: <span class="pill ${F.status==="approved"?"good":F.status==="question"?"warn":""}">${{draft:"Not sent yet",sent:"Waiting on fiscal",question:"Question from fiscal",approved:"Approved"}[F.status]}</span></h4>
+ ${ev.pre?`<p class="note" style="margin:0">Requested: ${ev.pre.head} meals × ${money(ev.budget)} = ${money(ev.pre.total)} not to exceed${F.sentOn?` · sent ${fmtD(F.sentOn,{month:"short",day:"numeric"})}`:""}</p>`:""}</div>
+ ${F.status==="draft"?`<div class="actions"><button class="btn staff" type="button" data-act="fSent">I sent it to fiscal</button></div>`:""}
+ ${F.status==="sent"?`<div class="card"><h4>What did fiscal say?</h4><div class="actions"><button class="btn staff" type="button" data-act="fApproved">Fiscal approved</button><button class="btn ghost" type="button" data-act="fAsk">Fiscal asked a question</button></div></div>`:""}
+ ${F.status==="question"?`<div class="card"><label for="t-fq">Paste fiscal's question<textarea id="t-fq" data-fiscal="q" style="min-height:90px;font-family:var(--body)">${esc(F.q)}</textarea></label><div class="actions"><button class="btn ai" type="button" data-act="fDraft" ${busy()}>${UI.busy?"Drafting…":"Draft a reply"}</button></div></div>
+   ${F.a?`<div class="card ai fresh"><h4>Draft reply</h4>${outBox("t-fa",F.a,{field:"fiscal.a",to:S_().fiscalEmail,subject:"Re: Meal pre-approval: "+ev.name,h:300})}</div><div class="actions"><button class="btn staff" type="button" data-act="fReplied">I sent the reply</button></div>`:""}`:""}
+ ${F.status==="approved"?`<div class="card"><div class="form"><label for="f-ah">Approved headcount<input id="f-ah" type="number" min="1" data-fiscal="approvedHead" value="${esc(F.approvedHead)}"></label><label for="f-aa">Approved amount ($)<input id="f-aa" type="number" min="1" data-fiscal="approvedAmt" value="${esc(F.approvedAmt)}"></label></div><p class="note" style="margin:0">The catering order will be capped at the approved headcount.</p></div>${isDone(ev,i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Continue to catering</button></div>`}`:""}`},
+
+ (ev,i)=>{if(virtual(ev))return head(ev,i,"")+skipCard(ev,i);const c=ev.cut;const cd=minusBusinessDays(ev.date,S_().cutoffDays);
+ return head(ev,i,`Order by <b>${fmtD(cd)}</b> (${S_().cutoffDays} business days out). Load the RSVP list and the agent scores each registrant from their own attendance history, then recommends an order within the approved amount.`)+
+ `<div class="card"><h4>RSVP list at cutoff</h4>
+   <p class="note" style="margin:0">Upload a Slate or Outlook export (any CSV with an email column), or paste email addresses. Emails are turned into anonymous IDs in your browser and are not stored.</p>
+   <div class="actions"><input class="file" type="file" id="rsvp-file" accept=".csv,.txt" aria-label="Upload RSVP list"></div>
+   <label for="t-rsvp">Or paste emails<textarea id="t-rsvp" style="min-height:80px;font-family:var(--body)" placeholder="one per line, or copied straight from a spreadsheet"></textarea></label>
+   <div class="actions"><button class="btn ghost small" type="button" data-act="rsvpPaste">Use pasted list</button>${ev.example?`<button class="btn ghost small" type="button" data-act="rsvpExample">Load example RSVP list</button>`:""}<span class="note">No list? RSVP count only:</span><input id="f-rc" type="number" min="1" data-ev="rsvpCount" value="${esc(ev.rsvpCount)}" style="width:90px" aria-label="RSVP count"><button class="btn ghost small" type="button" data-act="rsvpCount">Use count</button></div>
+   ${ev.rsvps&&ev.rsvps.length?`<p class="note okc" style="margin:0">Loaded ${ev.rsvps.length} RSVPs (${esc(ev.rsvpSource)}).</p>`:ev.rsvpSource==="count"?`<p class="note" style="margin:0">Using a count of ${ev.rsvpCount} RSVPs, no list.</p>`:""}
+ </div>`+
+ (!c?`<div class="actions"><button class="btn ai" type="button" data-act="runCut" ${busy()} ${(ev.rsvps&&ev.rsvps.length)||ev.rsvpSource==="count"?"":"disabled"}>${UI.busy?"Scoring RSVPs…":"Recommend catering order"}</button></div>`:
+ `<div class="card ai fresh"><h4>Recommended order: ${c.rec} meals</h4><div class="stats">
+  <div class="stat"><b>${c.n}</b><span>RSVPs at cutoff</span></div>
+  <div class="stat"><b>${c.mean.toFixed(1)}</b><span>Expected attendance</span></div>
+  <div class="stat"><b>${c.lo}–${c.hi}</b><span>Likely range (80%)</span></div>
+  <div class="stat"><b>${c.rec}</b><span>Recommended order</span></div></div>
+  ${rangeHTML(c,c.n)}
+  <p class="note" style="margin:0">Policy ${S_().ratio}× → order at the ${Math.round(c.q*100)}th percentile = ${c.raw.toFixed(1)} → ${c.whole} meals${c.tray!==c.whole?` → ${c.tray} rounded to groups of ${ev.tray}`:""}${c.capped?` → capped at the approved ${c.cap}`:""}. Ordering for every RSVP would mean ${c.n} meals.</p></div>
+  ${flags(c,ev)}
+  ${c.listBased?`<details class="card"><summary><b>Per-person scores</b> <span class="note">· ${c.n} RSVPs, ${c.known} with a past record, anonymous IDs</span></summary><div class="tbl"><table><thead><tr><th>Student ID</th><th>Past events</th><th class="num">P(attend)</th><th></th></tr></thead><tbody>${c.rows.slice().sort((a,b)=>b.p-a.p).map(r=>`<tr><td>${r.pid}</td><td>${r.inv?r.att+" of "+r.inv+" attended":"First event"}</td><td class="num">${Math.round(r.p*100)}%</td><td><div class="bar"><i style="width:${r.p*100}%"></i></div></td></tr>`).join("")}<tr><td colspan="2">Walk-ins (setting)</td><td class="num">+${c.walk}</td><td></td></tr></tbody></table></div></details>`:""}
+  ${ev.order?`<div class="banner">Order placed: <b>${ev.order}</b> meals${ev.reason?` · override reason: ${esc(ev.reason)}`:""}</div>
+   <div class="card ai"><h4>Email to the caterer</h4>${outBox("t-cat",ev.catererText||catererText(ev),{field:"catererText",to:S_().catererEmail,subject:"Catering order: "+ev.name+", "+fmtD(ev.date),h:250})}</div>
+   ${isDone(ev,i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Order sent to caterer</button></div>`}`:
+  `<div class="card"><h4>Your decision</h4><div class="form"><label for="o-n">Change the order (optional)<input id="o-n" type="number" min="1" ${c.cap!==Infinity?`max="${c.cap}"`:""} placeholder="${c.rec}" data-ev="override" value="${esc(ev.override)}"></label><label for="o-r">Reason for the change<input id="o-r" data-ev="reason" value="${esc(ev.reason)}" placeholder="Required if you change it"></label></div><p class="note" id="o-err" style="color:var(--bad);margin:0" hidden></p></div>
+  <div class="actions"><button class="btn staff" type="button" data-act="placeOrder">Confirm order of ${ev.override||c.rec} meals</button><button class="btn ghost" type="button" data-act="runCut">Rescore</button></div>`}`)},
+
+ (ev,i)=>{const c=ev.cut;const v=virtual(ev);return head(ev,i,"Enter how many people came. If you paste the sign-in or Teams attendance list, the agent also updates each student's history, so the next forecast gets sharper.")+
+ `<div class="card"><div class="form"><label for="a-n">Actual attendance<input id="a-n" type="number" min="0" data-ev="actual" value="${esc(ev.actual)}" placeholder="e.g. 15"></label></div>
+  <label for="t-sign">Sign-in or Teams attendance emails (optional)<textarea id="t-sign" style="min-height:70px;font-family:var(--body)" placeholder="Paste emails; the count fills in automatically"></textarea></label>
+  <div class="actions"><button class="btn ghost small" type="button" data-act="signPaste">Use sign-in list</button>${ev.signedPids?`<span class="note okc">${ev.signedPids.length} people matched from sign-in list</span>`:""}</div>
+  <p class="note" id="a-err" style="color:var(--bad);margin:0" hidden></p>
+  <div class="actions"><button class="btn ai" type="button" data-act="runMemo">${ev.memo?"Update record":"Complete the record"}</button></div></div>
+ ${(ev.memo||(v&&ev.actual!==""&&isDone(ev,i-1)))&&c&&!v?`<div class="card ai fresh"><h4>Decision record</h4><div class="tbl"><table><tbody>
+  <tr><th>RSVPs at cutoff</th><td>${c.n}</td></tr><tr><th>Expected attendance</th><td>${c.mean.toFixed(1)} (likely ${c.lo}–${c.hi})</td></tr>
+  <tr><th>Policy percentile</th><td>${Math.round(c.q*100)}th (${S_().ratio}× rule)</td></tr><tr><th>Approved maximum</th><td>${c.cap===Infinity?"—":c.cap}</td></tr>
+  <tr><th>Order placed</th><td>${ev.order}${ev.reason?" (changed: "+esc(ev.reason)+")":""}</td></tr><tr><th>Actual attendance</th><td>${ev.actual}</td></tr>
+  <tr><th>Meals unused</th><td>${Math.max(0,ev.order-ev.actual)} vs ${Math.max(0,c.n-ev.actual)} if we'd ordered for every RSVP</td></tr>
+  <tr><th>Within predicted range</th><td>${ev.actual>=c.lo&&ev.actual<=c.hi?'<span class="pill good">Yes</span>':'<span class="pill warn">No, worth a look</span>'}</td></tr></tbody></table></div></div>
+  <div class="card ai"><h4>Summary note for fiscal</h4>${outBox("t-memo",ev.memo,{field:"memo",to:S_().fiscalEmail,subject:"Catering summary: "+ev.name,h:300,file:"catering-summary-"+ev.date+".txt"})}</div>`:""}
+ ${ev.memo||v&&ev.actual!==""?(ev.closed?`<div class="banner"><b>Event closed.</b> It's now in your past events and counts toward future forecasts.</div>`:`<div class="actions"><button class="btn staff" type="button" data-act="close">Close event and add to history</button></div>`):""}`}
+];
+
+/* ---------- pages ---------- */
+function exampleBar(){return DB.example?`<div class="examplebar"><span><b>Example data loaded.</b> The past events, attendance records and the sample event are synthetic so you can try every step. Clear them in Past events &amp; data when you load your own.</span><button class="btn ghost small" type="button" data-tab="data">Go to data</button></div>`:""}
+function eventsPage(){const ev=cur();if(ev){return`<div class="page"><div class="actions"><button class="btn ghost small" type="button" data-act="toList">← All events</button></div><div class="grid"><nav class="panel rail" aria-label="Steps">${railHTML(ev)}</nav><main class="panel">${VIEWS[UI.step](ev,UI.step)}</main><aside class="panel log" aria-label="Activity log">${logHTML(ev)}</aside></div></div>`}
+ const open=DB.events.filter(e=>!e.closed).sort((a,b)=>(a.date||"9")<(b.date||"9")?-1:1),closed=DB.events.filter(e=>e.closed).sort((a,b)=>a.date<b.date?1:-1);
+ const row=e=>{const[t,c]=nextAction(e);return`<div class="evrow"><div><h4>${esc(e.name||"Untitled event")}</h4><span class="note">${e.date?fmtD(e.date):"No date"}${e.time?" · "+fmtTime(e.time):""} · ${esc(e.format)} · ${esc(e.type)}${e.example?" · example":""}</span></div><span class="pill ${c}">${esc(t)}</span><span class="actions"><button class="btn ghost small" type="button" data-open="${e.id}">Open</button><button class="btn ghost small" type="button" data-del="${e.id}" aria-label="Delete ${esc(e.name)}">Delete</button></span></div>${UI.confirm===e.id?`<div class="confirm"><span>Delete “${esc(e.name)}”? This can't be undone.</span><button class="btn staff small" type="button" data-act="delYes">Delete</button><button class="btn ghost small" type="button" data-act="delNo">Keep</button></div>`:""}`};
+ return`<div class="page">${exampleBar()}<div class="actions"><button class="btn staff" type="button" data-act="newEvent">New event</button><span class="note">Your events are saved in this browser. Back them up from the Past events &amp; data tab.</span></div>
+ <section class="panel"><div style="padding:14px 16px 0"><h3 style="margin:0;font:600 15px var(--display)">Upcoming and in progress</h3></div>${open.length?open.map(row).join(""):`<p class="empty" style="padding:0 16px 14px">No open events. Choose New event to start one.</p>`}</section>
+ ${closed.length?`<section class="panel"><div style="padding:14px 16px 0"><h3 style="margin:0;font:600 15px var(--display)">Closed</h3></div>${closed.map(row).join("")}</section>`:""}</div>`}
+
+function dataPage(){const h=DB.history.slice().sort((a,b)=>a.date<b.date?1:-1);const nAtt=Object.keys(DB.att).length;const people=new Set(Object.keys(DB.att).map(k=>k.split("|")[1])).size;
+ return`<div class="page">${exampleBar()}<div class="two">
+ <section class="card"><h4>Past events</h4><p class="note" style="margin:0">One row per event: date, name, type, format, RSVPs, attended. Used for the turnout forecast before any RSVPs come in.</p>
+  <div class="actions"><input class="file" type="file" id="hist-file" accept=".csv" aria-label="Import past events CSV"><button class="btn ghost small" type="button" data-act="tplHist">Download template</button></div>
+  <div class="actions"><button class="btn ghost small" type="button" data-act="histForm">${UI.histForm?"Hide form":"Add one event by hand"}</button></div>
+  ${UI.histForm?`<div class="form"><label for="h-date">Date<input id="h-date" type="date"></label><label for="h-name">Name<input id="h-name"></label><label for="h-type">Type<select id="h-type">${typeOptions()}</select></label><label for="h-fmt">Format<select id="h-fmt"><option>In person</option><option>Hybrid</option><option>Virtual</option></select></label><label for="h-r">RSVPs<input id="h-r" type="number" min="1"></label><label for="h-a">Attended<input id="h-a" type="number" min="0"></label><label for="h-o">Meals ordered (optional)<input id="h-o" type="number" min="0"></label></div><div class="actions"><button class="btn staff small" type="button" data-act="histAdd">Add event</button><span class="note" id="h-err" style="color:var(--bad)" hidden></span></div>`:""}
+ </section>
+ <section class="card"><h4>Attendance records</h4><p class="note" style="margin:0">One row per student per event: email, event date, attended (yes/no). Lets the cutoff forecast score each registrant. Emails become anonymous IDs in your browser; only the IDs are kept.</p>
+  <div class="actions"><input class="file" type="file" id="att-file" accept=".csv" aria-label="Import attendance records CSV"><button class="btn ghost small" type="button" data-act="tplAtt">Download template</button></div>
+  <dl class="kv"><dt>Records</dt><dd>${nAtt}</dd><dt>Students</dt><dd>${people}</dd></dl>
+ </section></div>
+ <section class="card"><h4>Past events on record · ${h.length}</h4>${h.length?`<div class="tbl"><table><thead><tr><th>Date</th><th>Event</th><th>Type</th><th>Format</th><th class="num">RSVPs</th><th class="num">Attended</th><th class="num">Show rate</th><th class="num">Ordered</th><th></th></tr></thead><tbody>${h.map(x=>`<tr><td>${fmtD(x.date,{month:"short",day:"numeric",year:"numeric"})}</td><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${esc(x.format)}</td><td class="num">${x.rsvps}</td><td class="num">${x.attended}</td><td class="num">${x.rsvps?Math.round(x.attended/x.rsvps*100)+"%":"—"}</td><td class="num">${x.ordered??"—"}</td><td><button class="btn ghost small" type="button" data-hdel="${x.id}" aria-label="Remove ${esc(x.name)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">No past events yet. Import a CSV or add one by hand.</p>`}</section>
+ <section class="card"><h4>Backup and reset</h4><p class="note" style="margin:0">Everything lives in this browser only. Download a backup regularly, and restore it on another computer.</p>
+  <div class="actions"><button class="btn ghost small" type="button" data-act="backup">Download backup</button><label class="btn ghost small" for="restore-file" style="display:inline-block;color:var(--ink);font-size:13px">Restore backup<input id="restore-file" type="file" accept=".json" hidden></label>
+  ${DB.example?`<button class="btn ghost small" type="button" data-act="askClearEx">Clear example data</button>`:`<button class="btn ghost small" type="button" data-act="askLoadEx">Load example data</button>`}<button class="btn ghost small" type="button" data-act="askReset">Erase everything</button></div>
+  ${UI.confirm==="clearEx"?`<div class="confirm"><span>Remove the example past events, attendance records and example event?</span><button class="btn staff small" type="button" data-act="clearEx">Remove</button><button class="btn ghost small" type="button" data-act="delNo">Cancel</button></div>`:""}
+  ${UI.confirm==="loadEx"?`<div class="confirm"><span>Add the example data next to your own? It's marked as example and can be removed later.</span><button class="btn staff small" type="button" data-act="loadEx">Add example data</button><button class="btn ghost small" type="button" data-act="delNo">Cancel</button></div>`:""}
+  ${UI.confirm==="reset"?`<div class="confirm"><span>Erase all events, past events, attendance records and settings in this browser?</span><button class="btn staff small" type="button" data-act="reset">Erase</button><button class="btn ghost small" type="button" data-act="delNo">Cancel</button></div>`:""}
+ </section></div>`}
+
+function resultsPage(){const B=backtest();const t=B.t;const closed=DB.events.filter(e=>e.closed&&e.cut&&e.order);
+ const budget=+S_().budget;
+ return`<div class="page">${exampleBar()}<section class="card"><h4>Backtest on your past in-person events</h4>
+ <p class="note" style="margin:0">For each past event, the agent forecasts turnout using only the other events, sizes an order with your current policy (${S_().ratio}×, groups of ${S_().tray}), and compares it with what was ordered then${DB.history.some(h=>h.ordered)?"":" (one meal per RSVP when no order is on record)"}. This uses event-level show rates only, so it understates what the per-person forecast can do.</p>
+ ${t.n<4?`<p class="empty">Add at least 4 past in-person events to run the backtest.</p>`:`<div class="stats">
+  <div class="stat"><b>${t.wPlan} <span style="font-size:14px;color:var(--muted)">vs ${t.wBase}</span></b><span>Wasted meals, forecast vs past practice</span></div>
+  <div class="stat"><b>${money(t.saved)}</b><span>Catering saved at ${money(budget)}/person</span></div>
+  <div class="stat"><b>${t.sPlan} of ${t.n}</b><span>Events the forecast would have under-ordered</span></div>
+  <div class="stat"><b>${Math.round(t.inR/t.n*100)}%</b><span>Attendance inside the 80% range</span></div>
+  <div class="stat"><b>${(t.absErrPlan/t.n).toFixed(1)} <span style="font-size:14px;color:var(--muted)">vs ${(t.absErrBase/t.n).toFixed(1)}</span></b><span>Avg miss in people, forecast vs RSVP count</span></div></div>
+ <details><summary class="note">Event by event</summary><div class="tbl"><table><thead><tr><th>Date</th><th>Event</th><th class="num">RSVPs</th><th class="num">Came</th><th class="num">Forecast</th><th class="num">Order</th><th class="num">Past order</th><th class="num">Wasted</th><th class="num">Past wasted</th><th>Short?</th></tr></thead><tbody>${B.rows.map(x=>`<tr><td>${fmtD(x.h.date,{month:"short",day:"numeric",year:"2-digit"})}</td><td>${esc(x.h.name)}</td><td class="num">${x.h.rsvps}</td><td class="num">${x.A}</td><td class="num">${x.mean.toFixed(1)}</td><td class="num">${x.order}</td><td class="num">${x.base}</td><td class="num">${x.wPlan}</td><td class="num">${x.wBase}</td><td>${x.sPlan?'<span class="badc">Short by '+(x.A-x.order)+"</span>":"No"}</td></tr>`).join("")}</tbody></table></div></details>`}
+ </section>
+ <section class="card"><h4>Events run with this tool · ${closed.length}</h4>${closed.length?`<div class="tbl"><table><thead><tr><th>Event</th><th class="num">RSVPs</th><th class="num">Forecast</th><th class="num">Ordered</th><th class="num">Came</th><th class="num">Unused</th><th class="num">Unused if 1 per RSVP</th><th>In range</th></tr></thead><tbody>${closed.map(e=>`<tr><td>${esc(e.name)} <span class="note">${fmtD(e.date,{month:"short",day:"numeric"})}</span></td><td class="num">${e.cut.n}</td><td class="num">${e.cut.mean.toFixed(1)}</td><td class="num">${e.order}</td><td class="num">${e.actual}</td><td class="num">${Math.max(0,e.order-e.actual)}</td><td class="num">${Math.max(0,e.cut.n-e.actual)}</td><td>${e.actual>=e.cut.lo&&e.actual<=e.cut.hi?"Yes":"No"}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">Close an event after it happens and it shows up here, with wasted meals compared against ordering one per RSVP. These are your pilot results.</p>`}</section></div>`}
+
+function settingsPage(){const s=S_();const f=(id,k,label,type,extra)=>`<label for="${id}">${label}<input id="${id}" ${type?`type="${type}"`:""} data-set="${k}" value="${esc(s[k])}" ${extra||""}></label>`;
+ return`<div class="page"><section class="card"><h4>You and your office</h4><div class="form">${f("s-me","me","Your name")}${f("s-em","myEmail","Your email","email")}${f("s-dept","dept","Department line on forms")}${f("s-fe","fiscalEmail","Fiscal office email","email")}${f("s-cn","catererName","Caterer contact name")}${f("s-ce","catererEmail","Caterer email","email")}</div><p class="note" style="margin:0">These fill in the drafted forms and emails.</p></section>
+ <section class="card"><h4>Office policy</h4><div class="form">${f("s-b","budget","Default per-person budget ($)","number",'min="1"')}${f("s-t","tray","Caterer serves in groups of","number",'min="1"')}
+ <label for="s-r">A short meal is worse than a wasted one by<select id="s-r" data-set="ratio">${[1,2,3,4].map(o=>`<option value="${o}" ${o==s.ratio?"selected":""}>${o}×</option>`).join("")}</select></label>
+ <label for="s-cv">Pre-approval covers<select id="s-cv" data-set="cover">${[90,95,99].map(o=>`<option value="${o}" ${o==s.cover?"selected":""}>${o}th percentile</option>`).join("")}</select></label>
+ ${f("s-cd","cutoffDays","Catering cutoff (business days before)","number",'min="0"')}${f("s-w","walk","Typical walk-ins (in person)","number",'min="0"')}</div>
+ <p class="note" style="margin:0">The 2× rule means the order lands at the 67th percentile of the forecast: it accepts some wasted meals to make running short rare. 3× is the 75th, 4× the 80th.</p></section></div>`}
+
+/* ---------- render ---------- */
+const TABS=[["events","Events"],["data","Past events & data"],["results","Results"],["settings","Settings"]];
+function render(){
+  document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${UI.tab===k}" data-tab="${k}">${l}</button>`).join("");
+  const app=document.getElementById("app");
+  app.innerHTML=UI.tab==="events"?eventsPage():UI.tab==="data"?dataPage():UI.tab==="results"?resultsPage():settingsPage();
+}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
+function agent(fn,ms){UI.busy=true;render();setTimeout(()=>{UI.busy=false;fn();save();render()},ms||600)}
+function download(name,text,type){if(window.__SHARED_LINK){toast("Downloads are off in the shared link. Use Copy text, or open the HTML file version.");return}try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast("Downloading "+name)}catch(e){toast("Download blocked here. Use Copy instead.")}}
+function readFile(input,cb){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(String(r.result),f.name);r.readAsText(f);input.value=""}
+function resetFrom(ev,k){/* clear everything after step k */
+  if(k<=1){ev.pre=null}if(k<=2){ev.preText=""}if(k<=3){ev.fiscal={status:"draft",sentOn:"",q:"",a:"",approvedHead:"",approvedAmt:""}}if(k<=4){ev.cut=null;ev.order=null;ev.override="";ev.reason="";ev.catererText=""}if(k<=5){ev.memo=""}
+  ev.done=ev.done.filter(i=>i<k)}
+
+/* ---------- events ---------- */
+document.addEventListener("input",e=>{const t=e.target,ev=cur();
+  if(t.dataset.ev&&ev){ev[t.dataset.ev]=t.type==="number"?(t.value===""?"":+t.value):t.value;save()}
+  else if(t.dataset.f&&ev){const k=t.dataset.f;if(k.startsWith("fiscal."))ev.fiscal[k.slice(7)]=t.value;else ev[k]=t.value;save()}
+  else if(t.dataset.fiscal&&ev){ev.fiscal[t.dataset.fiscal]=t.type==="number"?(t.value===""?"":+t.value):t.value;save()}
+  else if(t.dataset.set){DB.settings[t.dataset.set]=t.type==="number"||t.tagName==="SELECT"&&/^\d+$/.test(t.value)?+t.value:t.value;save()}});
+document.addEventListener("change",e=>{const t=e.target,ev=cur();
+  if(t.tagName==="SELECT"){if(t.dataset.ev&&ev){ev[t.dataset.ev]=t.value;save()}else if(t.dataset.set){DB.settings[t.dataset.set]=/^\d+$/.test(t.value)?+t.value:t.value;save()}}
+  if(t.id==="rsvp-file"&&ev)readFile(t,(txt,name)=>{const em=[...new Set((txt.match(EMAIL_RE)||[]).map(x=>x.toLowerCase()))];if(!em.length){toast("No email addresses found in that file");return}ev.rsvps=em.map(pidOf);ev.rsvpSource=name;ev.cut=null;log(ev,"Staff",`Loaded RSVP list: ${em.length} registrants`);save();render()});
+  if(t.id==="hist-file")readFile(t,txt=>{const rows=parseCSV(txt);if(rows.length<2){toast("That file has no data rows");return}const H=rows[0];const ci={d:col(H,"date"),n:col(H,"name","event","title"),t:col(H,"type","category"),f:col(H,"format","modality"),r:col(H,"rsvp","registered","registrations"),a:col(H,"attend","came","showed","checked"),o:col(H,"order","meals")};
+    if(ci.d<0||ci.r<0||ci.a<0){toast("Need date, RSVPs and attended columns. See the template.");return}let n=0;rows.slice(1).forEach(r=>{const d=toISO(r[ci.d]);const R=+r[ci.r],A=+r[ci.a];if(!d||!(R>0)||isNaN(A))return;const fm=ci.f>=0?String(r[ci.f]).trim():"In person";DB.history.push({id:uid(),date:d,name:ci.n>=0?r[ci.n].trim():"Event",type:ci.t>=0&&r[ci.t].trim()?r[ci.t].trim():BASE_TYPES[0],format:/virt|online|teams|zoom/i.test(fm)?"Virtual":/hyb/i.test(fm)?"Hybrid":"In person",rsvps:R,attended:A,ordered:ci.o>=0&&r[ci.o]!==""?+r[ci.o]:null,src:"import"});n++});save();render();toast(`Imported ${n} past events`)});
+  if(t.id==="att-file")readFile(t,txt=>{const rows=parseCSV(txt);if(rows.length<2){toast("That file has no data rows");return}const H=rows[0];const ci={e:col(H,"email","e-mail"),d:col(H,"date"),a:col(H,"attend","status","present","checked")};
+    if(ci.e<0||ci.d<0||ci.a<0){toast("Need email, event date and attended columns. See the template.");return}let n=0;rows.slice(1).forEach(r=>{const d=toISO(r[ci.d]);const em=(String(r[ci.e]).match(EMAIL_RE)||[])[0];if(!d||!em)return;DB.att[d+"|"+pidOf(em)]=yes(r[ci.a])?1:0;n++});save();render();toast(`Imported ${n} attendance records`)});
+  if(t.id==="restore-file")readFile(t,txt=>{try{const d=JSON.parse(txt);if(!d||!d.settings||!Array.isArray(d.events))throw 0;DB=d;UI.ev=null;save();render();toast("Backup restored")}catch(err){toast("That isn't a backup from this tool")}});
+});
+document.addEventListener("click",async e=>{
+  const tb=e.target.closest("[data-tab]");if(tb){UI.tab=tb.dataset.tab;UI.confirm=null;if(UI.tab!=="events")UI.ev=null;render();return}
+  const op=e.target.closest("[data-open]");if(op){UI.ev=op.dataset.open;const ev=cur();UI.step=Math.min(STEPS.length-1,ev.done.length?Math.max(...ev.done)+1:0);if(ev.closed)UI.step=5;render();return}
+  const dl=e.target.closest("[data-del]");if(dl){UI.confirm=dl.dataset.del;render();return}
+  const hd=e.target.closest("[data-hdel]");if(hd){DB.history=DB.history.filter(h=>h.id!==hd.dataset.hdel);save();render();return}
+  const g=e.target.closest("[data-go]");if(g&&!g.disabled){UI.step=+g.dataset.go;render();return}
+  const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const ev=cur();const i=UI.step;
+  switch(b.dataset.act){
+    case"copy":{const ta=document.getElementById(b.dataset.src);try{await navigator.clipboard.writeText(ta.value);toast("Copied")}catch(err){ta.focus();ta.select();toast("Selected. Press Ctrl+C or ⌘C to copy")}return}
+    case"dl":download(b.dataset.name,document.getElementById(b.dataset.src).value);return;
+    case"toList":UI.ev=null;break;
+    case"newEvent":{const n=newEvent();DB.events.push(n);UI.ev=n.id;UI.step=0;break}
+    case"delYes":DB.events=DB.events.filter(x=>x.id!==UI.confirm);UI.confirm=null;break;
+    case"delNo":UI.confirm=null;break;
+    case"submitReq":{const err=document.getElementById("req-err");if(!ev.name.trim()||!ev.date||!(+ev.expected>0)||!(+ev.budget>0)){err.textContent="Add an event name, a date, expected RSVPs and a per-person budget.";err.hidden=false;return}if(isDone(ev,0))resetFrom(ev,1);log(ev,"Staff",`Saved request: ${ev.name}, ${ev.format.toLowerCase()}, ${fmtD(ev.date)}`);finish(ev,0);break}
+    case"runPre":case"rerunPre":return agent(()=>{ev.pre=forecastPre(ev);log(ev,"AI",`Forecast ${ev.pre.mean.toFixed(1)} attendees from ${ev.pre.nSimilar} similar past events; suggests pre-approving ${ev.pre.head}`)});
+    case"next":log(ev,"Staff",`Done: ${STEPS[i].t.toLowerCase()}`);finish(ev,i);break;
+    case"skip":log(ev,"AI","Virtual event, catering step skipped");finish(ev,i);break;
+    case"runDraftPre":return agent(()=>{ev.preText=preText(ev);log(ev,"AI","Drafted meal pre-approval form")});
+    case"fSent":ev.fiscal.status="sent";ev.fiscal.sentOn=todayISO();log(ev,"Staff",`Sent pre-approval to fiscal (${money(ev.pre.total)})`);break;
+    case"fApproved":ev.fiscal.status="approved";ev.fiscal.approvedHead=ev.fiscal.approvedHead||ev.pre.head;ev.fiscal.approvedAmt=ev.fiscal.approvedAmt||ev.pre.total;log(ev,"Fiscal",`Approved up to ${ev.fiscal.approvedHead} meals`);break;
+    case"fAsk":ev.fiscal.status="question";log(ev,"Fiscal","Asked a question about the request");break;
+    case"fDraft":return agent(()=>{ev.fiscal.a=fiscalReply(ev);log(ev,"AI","Drafted a reply to fiscal using attendance history")});
+    case"fReplied":ev.fiscal.status="sent";ev.fiscal.q="";ev.fiscal.a="";log(ev,"Staff","Replied to fiscal");break;
+    case"rsvpPaste":{const em=[...new Set((document.getElementById("t-rsvp").value.match(EMAIL_RE)||[]).map(x=>x.toLowerCase()))];if(!em.length){toast("No email addresses found");return}ev.rsvps=em.map(pidOf);ev.rsvpSource="pasted list";ev.cut=null;log(ev,"Staff",`Loaded RSVP list: ${em.length} registrants`);break}
+    case"rsvpExample":ev.rsvps=ev.exampleRsvps.slice();ev.rsvpSource="example list";ev.cut=null;log(ev,"Staff",`Loaded example RSVP list: ${ev.rsvps.length}`);break;
+    case"rsvpCount":if(!(+ev.rsvpCount>0)){toast("Enter the number of RSVPs");return}ev.rsvps=null;ev.rsvpSource="count";ev.cut=null;break;
+    case"runCut":return agent(()=>{ev.cut=forecastCut(ev);ev.order=null;log(ev,"AI",`Scored ${ev.cut.n} RSVPs; recommends ${ev.cut.rec} meals`)},850);
+    case"placeOrder":{const c=ev.cut,err=document.getElementById("o-err");const ov=ev.override===""?null:+ev.override;if(ov!==null&&(ov<1||ov>c.cap)){err.textContent=`Enter a number from 1 to the approved ${c.cap}.`;err.hidden=false;return}if(ov!==null&&ov!==c.rec&&!String(ev.reason).trim()){err.textContent="Add a one-line reason for the change.";err.hidden=false;return}ev.order=ov??c.rec;if(ov===null||ov===c.rec)ev.reason="";ev.catererText=catererText(ev);log(ev,"Staff",`Confirmed catering order: ${ev.order} meals${ev.reason?" (changed)":""}`);break}
+    case"signPaste":{const em=[...new Set((document.getElementById("t-sign").value.match(EMAIL_RE)||[]).map(x=>x.toLowerCase()))];if(!em.length){toast("No email addresses found");return}ev.signedPids=em.map(pidOf);ev.actual=em.length;toast(`${em.length} attendees`);break}
+    case"runMemo":{const err=document.getElementById("a-err");if(ev.actual===""||+ev.actual<0){err.textContent="Enter how many people attended.";err.hidden=false;return}ev.actual=+ev.actual;if(virtual(ev)){log(ev,"Staff",`Recorded attendance: ${ev.actual}`);break}if(!ev.cut||!ev.order){err.textContent="Finish the catering step first.";err.hidden=false;return}return agent(()=>{ev.memo=memoText(ev);log(ev,"AI","Completed decision record and drafted the fiscal note")})}
+    case"close":{const n=ev.cut?ev.cut.n:(+ev.rsvpCount||(ev.rsvps?ev.rsvps.length:0)||+ev.expected);DB.history.push({id:uid(),date:ev.date,name:ev.name,type:ev.type,format:ev.format,rsvps:n,attended:+ev.actual,ordered:ev.order,src:ev.example?"example":"tool"});
+      if(ev.signedPids&&ev.rsvps){const s=new Set(ev.signedPids);ev.rsvps.forEach(p=>DB.att[ev.date+"|"+p]=s.has(p)?1:0)}
+      ev.closed=true;finish(ev,5);log(ev,"Staff","Closed event; added to history");break}
+    case"histForm":UI.histForm=!UI.histForm;break;
+    case"histAdd":{const v=id=>document.getElementById(id).value;const err=document.getElementById("h-err");if(!v("h-date")||!(+v("h-r")>0)||v("h-a")===""){err.textContent="Date, RSVPs and attended are required.";err.hidden=false;return}DB.history.push({id:uid(),date:v("h-date"),name:v("h-name")||"Event",type:v("h-type"),format:v("h-fmt"),rsvps:+v("h-r"),attended:+v("h-a"),ordered:v("h-o")===""?null:+v("h-o"),src:"manual"});toast("Added");break}
+    case"tplHist":download("past-events-template.csv","date,event name,type,format,rsvps,attended,meals ordered\n2026-10-22,Careers in Risk Analytics,Evening talk with food,In person,24,15,24\n2026-10-29,Alumni in FinTech,Career panel,Virtual,41,19,\n","text/csv");return;
+    case"tplAtt":download("attendance-records-template.csv","email,event date,attended\njsmith@uconn.edu,2026-10-22,yes\nalee@uconn.edu,2026-10-22,no\n","text/csv");return;
+    case"backup":download("meal-planner-backup-"+todayISO()+".json",JSON.stringify(DB),"application/json");return;
+    case"askClearEx":UI.confirm="clearEx";break;case"askLoadEx":UI.confirm="loadEx";break;case"askReset":UI.confirm="reset";break;
+    case"clearEx":{const ex=exampleData();const exKeys=new Set(Object.keys(ex.att));DB.history=DB.history.filter(h=>h.src!=="example");Object.keys(DB.att).forEach(k=>{if(exKeys.has(k))delete DB.att[k]});DB.events=DB.events.filter(x=>!x.example);DB.example=false;UI.confirm=null;toast("Example data removed");break}
+    case"loadEx":{const ex=exampleData();DB.history.push(...ex.history);Object.assign(DB.att,ex.att);DB.events.push(...ex.events);DB.example=true;UI.confirm=null;break}
+    case"reset":DB=defaults();UI.confirm=null;UI.ev=null;toast("Erased");break;
+  }
+  save();render();
+});
+render();
+})();
+</script>
+
+</html>

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Grad Events Workflow Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: step rail left, working panel center, activity log right; stacks to one column on phones */
+:root{
+  --bg:#F4F5F2; --surface:#FFFFFF; --sunk:#ECEEEA; --ink:#141A24; --muted:#5B6472; --line:#D9DDD6;
+  --staff:#0B2A55; --staff-tint:#E3E9F3; --ai:#0B7268; --ai-tint:#DDF0EC; --fiscal:#8A5A00; --fiscal-tint:#F6ECD6;
+  --good:#2E6B1F; --warn:#9A5B00; --bad:#A12C2C;
+  --display:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E131A; --surface:#161D27; --sunk:#111821; --ink:#E7EBF0; --muted:#97A1AF; --line:#2A3441;
+  --staff:#9DB9F2; --staff-tint:#1C2A40; --ai:#5FD0C2; --ai-tint:#143430; --fiscal:#E6B85C; --fiscal-tint:#3A2E14;
+  --good:#8BD37A; --warn:#F0B35A; --bad:#F08A8A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E131A; --surface:#161D27; --sunk:#111821; --ink:#E7EBF0; --muted:#97A1AF; --line:#2A3441;
+  --staff:#9DB9F2; --staff-tint:#1C2A40; --ai:#5FD0C2; --ai-tint:#143430; --fiscal:#E6B85C; --fiscal-tint:#3A2E14;
+  --good:#8BD37A; --warn:#F0B35A; --bad:#F08A8A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font:600 26px/1.15 var(--display);margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.eyebrow{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:18px;align-items:start}
+@media (max-width:1020px){.grid{grid-template-columns:220px minmax(0,1fr)}.log{grid-column:1/-1}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.rail{padding:14px 10px;display:flex;flex-direction:column;gap:14px}
+.phase h3{font:600 13px var(--display);margin:0 6px 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rail button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.rail button:hover:not([disabled]){background:var(--sunk)}
+.rail button:focus-visible{outline:2px solid var(--staff);outline-offset:1px}
+.rail button[disabled]{cursor:default;opacity:.45}
+.rail button.on{background:var(--sunk);font-weight:600}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:500 10.5px var(--mono);color:var(--muted)}
+.done .dot{background:var(--good);border-color:var(--good);color:var(--surface)}
+.on .dot{border-color:var(--ink);color:var(--ink)}
+.who{font:500 10.5px var(--mono);padding:1px 6px;border-radius:4px}
+.who.staff{background:var(--staff-tint);color:var(--staff)}
+.who.ai{background:var(--ai-tint);color:var(--ai)}
+.who.both{background:var(--sunk);color:var(--muted)}
+main.panel{padding:22px clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px;min-width:0}
+.stephead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h2{font:600 21px/1.2 var(--display);margin:2px 0 0}
+.lead{margin:0;color:var(--muted);max-width:66ch}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.ai{background:var(--ai-tint);border-color:transparent}
+.card.fiscal{background:var(--fiscal-tint);border-color:transparent}
+.card h4{margin:0;font:600 14px var(--display)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+input,select,textarea{font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+textarea{font:13px/1.5 var(--mono);min-height:210px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--staff);outline-offset:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:500 14px var(--body);border-radius:7px;padding:8px 14px;cursor:pointer;border:1px solid transparent}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn.staff{background:var(--staff);color:var(--surface)}
+.btn.ai{background:var(--ai);color:var(--surface)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.sim{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.note{font-size:12.5px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+.stat b{display:block;font:600 22px var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:500 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.bar{height:8px;background:var(--sunk);border-radius:4px;width:110px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ai)}
+.pill{display:inline-block;font:500 12px var(--mono);padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+.flag{border-left:3px solid var(--warn);border-radius:0;padding:4px 10px;font-size:13.5px}
+pre.out{white-space:pre-wrap;font:13px/1.55 var(--mono);margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
+.range{position:relative;height:38px;margin:4px 0 2px}
+.range .track{position:absolute;top:16px;left:0;right:0;height:6px;background:var(--sunk);border-radius:3px}
+.range .band{position:absolute;top:13px;height:12px;background:var(--ai);opacity:.35;border-radius:3px}
+.range .tick{position:absolute;top:6px;width:2px;height:26px}
+.range .tick em{position:absolute;top:28px;transform:translateX(-50%);font:500 11px var(--mono);white-space:nowrap;font-style:normal}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.log{padding:14px 14px;display:flex;flex-direction:column;gap:10px;max-height:760px;overflow:auto}
+.log h3{font:600 14px var(--display);margin:0}
+.entry{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:13px;align-items:start}
+.entry .t{font:11px var(--mono);color:var(--muted);grid-column:2}
+.empty{color:var(--muted);font-size:13px}
+.banner{background:var(--sunk);border-radius:8px;padding:12px 14px;font-size:14px}
+.spk{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.spk:last-child{border-bottom:0}
+@media (prefers-reduced-motion:no-preference){.fresh{animation:in .35s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">UConn graduate programs · Steps 1–2 prototype</div>
+      <h1>Grad Events Workflow</h1>
+      <p class="sub">Walk one event through planning, fiscal pre-approval, the catering order and speaker booking. The agent drafts and computes; staff approve anything that leaves the office. All names and figures are example data.</p>
+    </div>
+    <div class="actions"><button class="btn ghost" id="reset" type="button">Reset demo</button></div>
+  </header>
+  <div class="grid">
+    <nav class="panel rail" id="rail" aria-label="Workflow steps"></nav>
+    <main class="panel" id="main"></main>
+    <aside class="panel log" id="log" aria-label="Activity log"></aside>
+  </div>
+</div>
+
+<script>
+(function(){
+const TYPES={
+  "Evening talk with food":{rate:.62,walk:1.5},
+  "Career panel":{rate:.58,walk:1.0},
+  "Hands-on workshop":{rate:.70,walk:.5},
+  "Networking reception":{rate:.55,walk:2.5}
+};
+const HISTORY=[
+  ["Sep 18","Evening talk with food","In person",28,17],["Sep 25","Career panel","In person",31,18],
+  ["Oct 2","Hands-on workshop","In person",20,15],["Oct 7","Evening talk with food","In person",24,15],
+  ["Oct 9","Networking reception","In person",40,21],["Oct 14","Career panel","Virtual",45,20]
+];
+const SPEAKERS=[
+  {name:"Dana Morales",role:"Director, risk analytics at a regional bank",tag:"Alumna, MSBAPM"},
+  {name:"Priya Natarajan",role:"Quant researcher, asset manager",tag:"Industry contact"},
+  {name:"Owen Lee",role:"Data science lead, insurer",tag:"Faculty referral"}
+];
+const STAFF_FREE=["Tue Oct 27, 10:00","Tue Oct 27, 14:00","Wed Oct 28, 11:00","Thu Oct 29, 15:00","Mon Nov 2, 10:00","Tue Nov 3, 13:00"];
+const SPK_FREE=["Tue Oct 27, 14:00","Wed Oct 28, 09:00","Thu Oct 29, 15:00","Mon Nov 2, 16:00","Tue Nov 3, 13:00"];
+
+const STEPS=[
+  {ph:1,t:"Event request",who:"staff"},{ph:1,t:"Turnout forecast",who:"ai"},
+  {ph:1,t:"Draft meal pre-approval",who:"ai"},{ph:1,t:"Submit to fiscal",who:"staff"},
+  {ph:1,t:"Catering order at cutoff",who:"both"},{ph:1,t:"Decision record",who:"both"},
+  {ph:2,t:"Speaker shortlist",who:"staff"},{ph:2,t:"Draft invitation",who:"ai"},
+  {ph:2,t:"Review and send",who:"staff"},{ph:2,t:"Track reply",who:"ai"},
+  {ph:2,t:"Schedule prep meetings",who:"both"},{ph:2,t:"Prep brief and reminders",who:"ai"}
+];
+const WHO={staff:"Staff",ai:"AI",both:"AI + staff"};
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeRsvps(){const r=rng(7);const out=[];for(let i=0;i<25;i++){const inv=Math.floor(r()*6);let att=0;const tend=r();for(let k=0;k<inv;k++)if(r()<tend)att++;out.push({id:"S-"+(1040+i*7),inv,att,early:1+Math.floor(r()*20),opened:r()<.65})}return out}
+function qnorm(p){const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742];const pl=.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const sig=x=>1/(1+Math.exp(-x));
+const money=n=>"$"+n.toLocaleString("en-US",{maximumFractionDigits:0});
+
+let S;
+function fresh(){return{view:0,done:new Set(),ev:{name:"Careers in Quantitative Finance",date:"2026-11-12",time:"17:30",format:"In person",type:"Evening talk with food",expected:25,budget:18,tray:10,ratio:2},
+  pre:null,draftPre:"",fiscal:"draft",fiscalQ:"",fiscalA:"",cut:null,order:null,override:"",reason:"",actual:"",memo:"",
+  short:[0,1,2],spk:0,invite:"",sent:false,reply:"waiting",prep:null,prepOK:false,brief:"",log:[],busy:false,rsvps:makeRsvps()}}
+S=fresh();
+
+let clock=new Date("2026-10-23T09:00:00");
+function log(who,text){clock=new Date(clock.getTime()+(7+Math.floor(Math.random()*30))*60000);S.log.unshift({who,text,t:clock.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"})})}
+function finish(i){S.done.add(i);if(S.view===i&&i<STEPS.length-1)S.view=i+1}
+const virtual=()=>S.ev.format==="Virtual";
+const reachable=i=>i===0||S.done.has(i-1)||S.done.has(i);
+
+function forecastPre(){const T=TYPES[S.ev.type];const rate=virtual()?.45:T.rate;const walk=virtual()?0:T.walk;const n=+S.ev.expected;const mean=n*rate+walk;const sd=Math.sqrt(n*rate*(1-rate)+walk);const hi=Math.ceil(mean+1.645*sd);return{rate,walk,mean,sd,lo:Math.max(0,Math.floor(mean-1.28*sd)),hi80:Math.ceil(mean+1.28*sd),head:hi,total:hi*S.ev.budget}}
+function forecastCut(){const T=TYPES[S.ev.type];const rows=S.rsvps.map(r=>{const shr=(r.att+.6*2)/(r.inv+2);const lg=Math.log(shr/(1-shr))+.3-.03*r.early+(r.opened?.5:-.4);return{...r,shr,p:Math.min(.97,Math.max(.03,sig(lg)))}});const walk=T.walk+1.0;const mean=rows.reduce((s,r)=>s+r.p,0)+walk;const v=rows.reduce((s,r)=>s+r.p*(1-r.p),0)+walk;const sd=Math.sqrt(v);const q=S.ev.ratio/(S.ev.ratio+1);const raw=mean+qnorm(q)*sd;const whole=Math.ceil(raw);const tray=+S.ev.tray>1?Math.ceil(whole/S.ev.tray)*S.ev.tray:whole;const cap=S.pre?S.pre.head:Infinity;const rec=Math.min(tray,cap);return{rows,walk,mean,sd,q,raw,whole,tray,cap,rec,lo:Math.max(0,Math.floor(mean-1.28*sd)),hi:Math.ceil(mean+1.28*sd),capped:tray>cap}}
+
+function dateLabel(){const d=new Date(S.ev.date+"T12:00:00");return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})+" at "+fmtTime(S.ev.time)}
+function fmtTime(t){const[h,m]=t.split(":").map(Number);return((h+11)%12+1)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM")}
+
+function draftPreText(){const f=S.pre;return`MEAL PRE-APPROVAL REQUEST  (draft prepared by agent)
+
+Department:        Graduate Business Programs, Stamford
+Event:             ${S.ev.name}
+Date and time:     ${dateLabel()}
+Format:            ${S.ev.format}
+Business purpose:  Professional development event for graduate
+                   students with an external speaker.
+
+Headcount requested:  ${f.head}
+Per-person amount:    ${money(+S.ev.budget)}
+Total not to exceed:  ${money(f.total)}
+
+Basis for headcount:
+  Staff expect about ${S.ev.expected} RSVPs. Past "${S.ev.type}"
+  events had a ${Math.round(f.rate*100)}% show rate, plus about ${f.walk} walk-ins.
+  Forecast attendance is ${f.mean.toFixed(1)} (likely ${f.lo}–${f.hi80}).
+  The request covers the upper end so the final order,
+  set 48–72 hours before the event, stays within budget.`}
+
+function fiscalAnswer(){const f=S.pre;return`Hi,
+
+Thanks for the question. We requested ${f.head} meals rather than one per expected RSVP because ${S.ev.type.toLowerCase()} events have averaged a ${Math.round(f.rate*100)}% show rate across our recent events.
+
+With about ${S.ev.expected} RSVPs, we forecast ${f.mean.toFixed(1)} attendees. ${f.head} covers the high end of that range, and we will set the final order at the catering cutoff from the actual RSVP list, never above ${f.head}.
+
+Happy to share the attendance history if useful.
+
+Best,
+Graduate Programs`}
+
+function inviteText(){const s=SPEAKERS[S.short[S.spk]];return`To: ${s.name}
+Subject: Speaking invitation: ${S.ev.name}, ${new Date(S.ev.date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+
+Dear ${s.name.split(" ")[0]},
+
+I'm writing to invite you to speak at "${S.ev.name}," an ${S.ev.format.toLowerCase()} event for UConn's graduate business students on ${dateLabel()}.
+
+Given your work as ${s.role.charAt(0).toLowerCase()+s.role.slice(1)}, our students would value hearing how you got there and what the day-to-day looks like. The session runs about 60 minutes, with 30–40 minutes of remarks and time for questions.
+
+If you're able to join, we'd schedule one or two short prep calls beforehand. Could you reply by Friday, October 30?
+
+Thank you for considering it.
+
+Best regards,
+Graduate Programs, UConn Stamford`}
+
+function briefText(){const s=SPEAKERS[S.short[S.spk]];return`SPEAKER PREP BRIEF  (draft prepared by agent)
+
+Speaker:   ${s.name}, ${s.role}
+Event:     ${S.ev.name}
+When:      ${dateLabel()}
+Format:    ${S.ev.format}
+Audience:  ~${S.cut?Math.round(S.cut.mean):Math.round(S.pre?S.pre.mean:15)} graduate students (MSBAPM, MSFRM, MBA)
+
+Run of show
+  0:00  Welcome and introduction (staff)
+  0:05  Speaker remarks
+  0:40  Moderated Q&A
+  1:00  Networking${virtual()?"":" and food"}
+
+Prep call agenda
+  1. Confirm talk outline and any slides
+  2. Student questions collected from RSVPs
+  3. Logistics: ${virtual()?"Teams link, screen share test":"arrival time, room, A/V"}
+
+Reminders scheduled
+  7 days before:  logistics recap to speaker
+  2 days before:  slides due, final headcount shared
+  Morning of:     arrival details and staff contact`}
+
+function railHTML(){let h="";[1,2].forEach(ph=>{h+=`<div class="phase"><h3>Step ${ph} · ${ph===1?"Plan and pre-approve":"Book speakers"}</h3>`;STEPS.forEach((s,i)=>{if(s.ph!==ph)return;const cls=(S.done.has(i)?"done ":"")+(S.view===i?"on":"");h+=`<button type="button" class="${cls}" data-go="${i}" ${reachable(i)?"":"disabled"} aria-current="${S.view===i?"step":"false"}"><span class="dot">${S.done.has(i)?"✓":ph+"."+(ph===1?i+1:i-5)}</span><span>${s.t}</span><span class="who ${s.who}">${WHO[s.who]}</span></button>`});h+="</div>"});h+=`<div class="legend"><span><i style="background:var(--staff)"></i>Staff decides</span><span><i style="background:var(--ai)"></i>Agent drafts</span></div>`;return h}
+
+function logHTML(){let h=`<h3>Activity log</h3>`;if(!S.log.length)return h+`<p class="empty">Every agent action and staff approval appears here, newest first.</p>`;S.log.forEach(e=>{const c=e.who==="AI"?"ai":e.who==="Staff"?"staff":"both";h+=`<div class="entry"><span class="who ${c}">${e.who}</span><span>${e.text}</span><span class="t">${e.t}</span></div>`});return h}
+
+function head(i,lead){const s=STEPS[i];return`<div class="stephead"><div><div class="eyebrow">Step ${s.ph}.${s.ph===1?i+1:i-5} · ${WHO[s.who]}</div><h2>${s.t}</h2></div>${S.done.has(i)?'<span class="pill good">Complete</span>':'<span class="pill">In progress</span>'}</div><p class="lead">${lead}</p>`}
+const busy=()=>S.busy?"disabled":"";
+function skipCard(i){return`<div class="banner">Virtual event: no catering, so the agent skips this step. ${S.done.has(i)?"":`<div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" data-act="skip">Continue</button></div>`}</div>`}
+
+const VIEWS=[
+ i=>head(i,"Staff enter the event once. Everything downstream, from the forecast to the speaker invite, reads from this record.")+`
+ <div class="card"><div class="form">
+  <label for="f-name">Event name<input id="f-name" data-ev="name" value="${S.ev.name}"></label>
+  <label for="f-date">Date<input id="f-date" type="date" data-ev="date" value="${S.ev.date}"></label>
+  <label for="f-time">Start time<input id="f-time" type="time" data-ev="time" value="${S.ev.time}"></label>
+  <label for="f-format">Format<select id="f-format" data-ev="format">${["In person","Hybrid","Virtual"].map(o=>`<option ${o===S.ev.format?"selected":""}>${o}</option>`).join("")}</select></label>
+  <label for="f-type">Event type<select id="f-type" data-ev="type">${Object.keys(TYPES).map(o=>`<option ${o===S.ev.type?"selected":""}>${o}</option>`).join("")}</select></label>
+  <label for="f-exp">Expected RSVPs<input id="f-exp" type="number" min="1" data-ev="expected" value="${S.ev.expected}"></label>
+  <label for="f-bud">Per-person budget ($)<input id="f-bud" type="number" min="1" data-ev="budget" value="${S.ev.budget}"></label>
+  <label for="f-tray">Caterer serves in groups of<input id="f-tray" type="number" min="1" data-ev="tray" value="${S.ev.tray}"></label>
+  <label for="f-ratio">A short meal is worse than a wasted one by<select id="f-ratio" data-ev="ratio">${[1,2,3,4].map(o=>`<option value="${o}" ${o==S.ev.ratio?"selected":""}>${o}×</option>`).join("")}</select></label>
+ </div><p class="note">The last setting is office policy, set once. It decides how far above the expected turnout the order goes.</p></div>
+ <div class="actions"><button class="btn staff" type="button" data-act="submitReq">${S.done.has(i)?"Update request":"Submit request"}</button></div>`,
+
+ i=>head(i,"At request time there is no RSVP list yet, so the agent uses show rates from past events of the same type to size the pre-approval.")+
+ (!S.pre?`<div class="actions"><button class="btn ai" type="button" data-act="runPre" ${busy()}>${S.busy?"Forecasting…":"Run forecast agent"}</button></div>`:
+ `<div class="card ai fresh"><h4>Forecast for ${S.ev.name}</h4><div class="stats">
+  <div class="stat"><b>${Math.round(S.pre.rate*100)}%</b><span>Show rate, past ${virtual()?"virtual":"“"+S.ev.type+"”"} events</span></div>
+  <div class="stat"><b>${S.pre.mean.toFixed(1)}</b><span>Expected attendance</span></div>
+  <div class="stat"><b>${S.pre.lo}–${S.pre.hi80}</b><span>Likely range (80%)</span></div>
+  <div class="stat"><b>${S.pre.head}</b><span>Headcount to pre-approve</span></div></div>
+  <p class="note">Pre-approval covers the high end of the range, so the final order can only come in at or below it.</p></div>
+  <div class="card"><h4>Past events used (example data)</h4><div class="tbl"><table><thead><tr><th>Date</th><th>Type</th><th>Format</th><th>RSVPs</th><th>Attended</th><th>Show rate</th></tr></thead><tbody>${HISTORY.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${Math.round(r[4]/r[3]*100)}%</td></tr>`).join("")}</tbody></table></div></div>
+  ${S.done.has(i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Use this forecast</button></div>`}`),
+
+ i=>head(i,"The agent pre-fills the meal pre-approval form from the event record and the forecast. Staff edit anything before it goes to fiscal.")+
+ (virtual()?skipCard(i):!S.draftPre?`<div class="actions"><button class="btn ai" type="button" data-act="runDraftPre" ${busy()}>${S.busy?"Drafting…":"Draft pre-approval form"}</button></div>`:
+ `<div class="card ai fresh"><h4>Draft form · editable</h4><label for="t-pre" class="note">Staff can edit this text directly</label><textarea id="t-pre" data-bind="draftPre">${S.draftPre}</textarea></div>
+ ${S.done.has(i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Approve draft</button></div>`}`),
+
+ i=>head(i,"Staff send the form from their own account. The agent tracks status and drafts answers if fiscal comes back with questions.")+
+ (virtual()?skipCard(i):`<div class="card fiscal"><h4>Fiscal status: <span class="pill ${S.fiscal==="approved"?"good":S.fiscal==="question"?"warn":""}">${{draft:"Not submitted",submitted:"Awaiting fiscal",question:"Question from fiscal",approved:"Approved"}[S.fiscal]}</span></h4>
+ ${S.pre?`<p class="note" style="margin:0">Request: ${S.pre.head} meals × ${money(+S.ev.budget)} = ${money(S.pre.total)} not to exceed</p>`:""}</div>
+ ${S.fiscal==="draft"?`<div class="actions"><button class="btn staff" type="button" data-act="submitFiscal">Submit to fiscal</button></div>`:""}
+ ${S.fiscal==="submitted"?`<div class="actions"><span class="note">Simulate fiscal's response:</span><button class="btn sim" type="button" data-act="fiscalOK">Fiscal approves</button><button class="btn sim" type="button" data-act="fiscalQ">Fiscal asks a question</button></div>`:""}
+ ${S.fiscal==="question"?`<div class="card"><h4>Fiscal asked</h4><p style="margin:0">“${S.fiscalQ}”</p></div><div class="card ai fresh"><h4>Agent's draft reply · editable</h4><label for="t-fa" class="note">Review before sending</label><textarea id="t-fa" data-bind="fiscalA">${S.fiscalA}</textarea></div><div class="actions"><button class="btn staff" type="button" data-act="sendFiscalA">Send reply</button></div>`:""}
+ ${S.fiscal==="approved"&&!S.done.has(i)?`<div class="actions"><button class="btn staff" type="button" data-act="next">Continue to catering</button></div>`:""}`),
+
+ i=>{if(virtual())return head(i,"")+skipCard(i);const c=S.cut;return head(i,"48–72 hours out, the agent reruns the forecast on the actual RSVP list, one probability per person, and recommends an order within the approved amount.")+
+ (!c?`<div class="banner">RSVPs at cutoff: <b>${S.rsvps.length}</b> (example list). Approved maximum: <b>${S.pre.head}</b> meals.</div><div class="actions"><button class="btn ai" type="button" data-act="runCut" ${busy()}>${S.busy?"Scoring RSVPs…":"Refresh forecast at cutoff"}</button></div>`:
+ `<div class="card ai fresh"><h4>Recommended order: ${c.rec} meals</h4><div class="stats">
+  <div class="stat"><b>${S.rsvps.length}</b><span>RSVPs at cutoff</span></div>
+  <div class="stat"><b>${c.mean.toFixed(1)}</b><span>Expected attendance</span></div>
+  <div class="stat"><b>${c.lo}–${c.hi}</b><span>Likely range (80%)</span></div>
+  <div class="stat"><b>${c.rec}</b><span>Recommended order</span></div></div>
+  ${rangeHTML(c)}
+  <p class="note" style="margin:0">Policy ${S.ev.ratio}× → order at the ${Math.round(c.q*100)}th percentile = ${c.raw.toFixed(1)} → ${c.whole} meals${c.tray!==c.whole?` → ${c.tray} rounded to groups of ${S.ev.tray}`:""}${c.capped?` → capped at the approved ${c.cap}`:""}. Ordering for every RSVP would mean ${S.rsvps.length} meals.</p></div>
+  ${flags(c)}
+  <details class="card"><summary><b>Per-person probabilities</b> <span class="note">· ${S.rsvps.length} RSVPs, student IDs pseudonymized</span></summary><div class="tbl"><table><thead><tr><th>Student</th><th>Past</th><th>Registered</th><th>Opened reminder</th><th>P(attend)</th><th></th></tr></thead><tbody>${c.rows.slice().sort((a,b)=>b.p-a.p).map(r=>`<tr><td>${r.id}</td><td>${r.inv?r.att+" of "+r.inv:"First event"}</td><td>${r.early} days out</td><td>${r.opened?"Yes":"No"}</td><td>${Math.round(r.p*100)}%</td><td><div class="bar"><i style="width:${r.p*100}%"></i></div></td></tr>`).join("")}<tr><td colspan="4">Late registrants and walk-ins (expected)</td><td>+${c.walk.toFixed(1)}</td><td></td></tr></tbody></table></div></details>
+  ${S.done.has(i)?`<div class="banner">Order placed: <b>${S.order}</b> meals${S.reason?` · override reason: ${S.reason}`:""}</div>`:
+  `<div class="card"><h4>Staff decision</h4><div class="form"><label for="o-n">Override order (optional)<input id="o-n" type="number" min="1" max="${c.cap}" placeholder="${c.rec}" data-bind="override" value="${S.override}"></label><label for="o-r">Reason for override<input id="o-r" data-bind="reason" value="${S.reason}" placeholder="Required if you override"></label></div><p class="note" id="o-err" style="color:var(--bad);margin:0" hidden></p></div>
+  <div class="actions"><button class="btn staff" type="button" data-act="placeOrder">Place order</button></div>`}`)},
+
+ i=>{if(virtual())return head(i,"")+skipCard(i);const c=S.cut;return head(i,"After the event, staff enter actual attendance. The agent completes the decision record and drafts the note fiscal usually asks for.")+
+ `<div class="card"><div class="form"><label for="a-n">Actual attendance<input id="a-n" type="number" min="0" data-bind="actual" value="${S.actual}" placeholder="e.g. 15"></label></div><p class="note" id="a-err" style="color:var(--bad);margin:0" hidden></p>
+ <div class="actions"><button class="btn ai" type="button" data-act="runMemo">${S.memo?"Update record":"Complete decision record"}</button></div></div>
+ ${S.memo?`<div class="card ai fresh"><h4>Decision record</h4><div class="tbl"><table><tbody>
+  <tr><th>RSVPs at cutoff</th><td>${S.rsvps.length}</td></tr><tr><th>Expected attendance</th><td>${c.mean.toFixed(1)} (likely ${c.lo}–${c.hi})</td></tr>
+  <tr><th>Policy percentile</th><td>${Math.round(c.q*100)}th (${S.ev.ratio}× rule)</td></tr><tr><th>Approved maximum</th><td>${c.cap}</td></tr>
+  <tr><th>Order placed</th><td>${S.order}${S.reason?" (override: "+S.reason+")":""}</td></tr><tr><th>Actual attendance</th><td>${S.actual}</td></tr>
+  <tr><th>Meals unused</th><td>${Math.max(0,S.order-S.actual)} vs ${Math.max(0,S.rsvps.length-S.actual)} under order-every-RSVP</td></tr>
+  <tr><th>Within predicted range</th><td>${S.actual>=c.lo&&S.actual<=c.hi?'<span class="pill good">Yes</span>':'<span class="pill warn">No, flag for model review</span>'}</td></tr></tbody></table></div></div>
+  <div class="card ai"><h4>Variance note for fiscal · draft</h4><pre class="out">${S.memo}</pre></div>
+  ${S.done.has(i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Save record and start Step 2</button></div>`}`:""}`},
+
+ i=>head(i,"Staff choose the topic and rank possible speakers. The agent works down this list if someone declines.")+
+ `<div class="card"><h4>Ranked shortlist (example contacts)</h4>${S.short.map((k,n)=>{const s=SPEAKERS[k];return`<div class="spk"><span class="dot">${n+1}</span><span><b>${s.name}</b><br><span class="note">${s.role} · ${s.tag}</span></span><span class="actions">${n>0?`<button class="btn ghost" type="button" data-act="up" data-n="${n}" aria-label="Move ${s.name} up">↑</button>`:""}</span></div>`}).join("")}</div>
+ ${S.done.has(i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Confirm shortlist</button></div>`}`,
+
+ i=>head(i,`The agent drafts a tailored invitation to speaker ${S.spk+1} of ${S.short.length} on the shortlist, using details from the event record.`)+
+ (!S.invite?`<div class="actions"><button class="btn ai" type="button" data-act="runInvite" ${busy()}>${S.busy?"Drafting…":"Draft invitation to "+SPEAKERS[S.short[S.spk]].name}</button></div>`:
+ `<div class="card ai fresh"><h4>Draft invitation · editable</h4><label for="t-inv" class="note">Staff can edit this text directly</label><textarea id="t-inv" data-bind="invite" style="min-height:300px">${S.invite}</textarea></div>
+ ${S.done.has(i)?"":`<div class="actions"><button class="btn staff" type="button" data-act="next">Approve draft</button></div>`}`),
+
+ i=>head(i,"Nothing goes to a speaker without staff review. The message is sent from the staff member's own inbox.")+
+ `<pre class="out">${S.invite}</pre>${S.sent?`<div class="banner">Sent to ${SPEAKERS[S.short[S.spk]].name} (simulated). The agent will follow up after 3 business days if there is no reply.</div>`:`<div class="actions"><button class="btn staff" type="button" data-act="send">Send from staff inbox</button></div>`}`,
+
+ i=>{const s=SPEAKERS[S.short[S.spk]];return head(i,"The agent watches for the reply, sends one polite nudge if needed, and moves to the next name on the shortlist after a decline.")+
+ `<div class="card ai"><h4>${s.name}: <span class="pill ${S.reply==="accepted"?"good":"warn"}">${S.reply==="accepted"?"Confirmed":"Awaiting reply"}</span></h4><p class="note" style="margin:0">Invitation sent. Nudge scheduled for day 3. Shortlist position ${S.spk+1} of ${S.short.length}.</p></div>
+ ${S.reply==="waiting"?`<div class="actions"><span class="note">Simulate the speaker's reply:</span><button class="btn sim" type="button" data-act="accept">Speaker accepts</button><button class="btn sim" type="button" data-act="decline" ${S.spk>=S.short.length-1?"disabled":""}>Speaker declines</button></div>`:""}
+ ${S.reply==="accepted"&&!S.done.has(i)?`<div class="actions"><button class="btn staff" type="button" data-act="next">Continue to prep</button></div>`:""}`},
+
+ i=>head(i,"The agent compares staff and speaker calendars, proposes two prep calls, and drafts the Teams invites for staff to confirm.")+
+ (!S.prep?`<div class="actions"><button class="btn ai" type="button" data-act="runPrep" ${busy()}>${S.busy?"Checking calendars…":"Find prep meeting times"}</button></div>`:
+ `<div class="card ai fresh"><h4>Calendar overlap (example availability)</h4><div class="tbl"><table><thead><tr><th>Slot</th><th>Staff</th><th>Speaker</th><th>Proposed</th></tr></thead><tbody>${[...new Set([...STAFF_FREE,...SPK_FREE])].sort((a,b)=>Date.parse(a.replace(",",""))-Date.parse(b.replace(",",""))).map(x=>`<tr><td>${x}</td><td>${STAFF_FREE.includes(x)?"Free":"—"}</td><td>${SPK_FREE.includes(x)?"Free":"—"}</td><td>${S.prep.includes(x)?`<span class="pill good">Prep call ${S.prep.indexOf(x)+1}</span>`:""}</td></tr>`).join("")}</tbody></table></div></div>
+ ${S.prepOK?`<div class="banner">Two 30-minute Teams invites sent to ${SPEAKERS[S.short[S.spk]].name} (simulated).</div>`:`<div class="actions"><button class="btn staff" type="button" data-act="confirmPrep">Confirm and send invites</button></div>`}`),
+
+ i=>head(i,"The agent prepares the speaker brief and schedules reminders, so staff walk into the prep calls ready.")+
+ (!S.brief?`<div class="actions"><button class="btn ai" type="button" data-act="runBrief" ${busy()}>${S.busy?"Drafting…":"Draft brief and reminders"}</button></div>`:
+ `<div class="card ai fresh"><h4>Prep brief · editable</h4><label for="t-br" class="note">Staff can edit this text directly</label><textarea id="t-br" data-bind="brief" style="min-height:340px">${S.brief}</textarea></div>
+ ${S.done.has(i)?summary():`<div class="actions"><button class="btn staff" type="button" data-act="next">Approve brief and reminders</button></div>`}`)
+];
+
+function rangeHTML(c){const max=Math.max(S.rsvps.length,c.cap)+2;const pct=x=>Math.min(100,x/max*100);return`<div class="range" aria-hidden="true"><div class="track"></div><div class="band" style="left:${pct(c.lo)}%;width:${pct(c.hi)-pct(c.lo)}%"></div>
+ <div class="tick" style="left:${pct(c.mean)}%;background:var(--ai)"><em style="color:var(--ai)">exp ${c.mean.toFixed(1)}</em></div>
+ <div class="tick" style="left:${pct(c.rec)}%;background:var(--staff)"><em style="color:var(--staff);top:-14px">order ${c.rec}</em></div>
+ <div class="tick" style="left:${pct(S.rsvps.length)}%;background:var(--muted)"><em style="color:var(--muted)">RSVPs ${S.rsvps.length}</em></div></div><div style="height:14px"></div>`}
+function flags(c){const f=[];if(c.capped)f.push("The policy order is above the approved maximum. Request an amendment from fiscal or close registration.");if(c.mean<S.rsvps.length*.5)f.push("Forecast is under half of RSVPs. Consider one more reminder before the cutoff.");if(c.rows.filter(r=>r.inv===0).length>8)f.push("Many first-time registrants, so the range is wider than usual.");return f.map(x=>`<div class="flag">${x}</div>`).join("")}
+function summary(){const ai=S.log.filter(e=>e.who==="AI").length,st=S.log.filter(e=>e.who==="Staff").length;return`<div class="banner"><b>Steps 1 and 2 complete.</b> The agent took ${ai} actions; staff made ${st} approvals or decisions. Next in the full workflow: logistics setup and promotion (out of scope for this prototype).</div>`}
+
+function memoText(){const c=S.cut;const a=+S.actual;return`Re: ${S.ev.name}, catering variance
+
+Approved maximum:   ${c.cap} meals at ${money(+S.ev.budget)}
+Order placed:       ${S.order} meals (${money(S.order*S.ev.budget)})
+Actual attendance:  ${a}
+
+At the catering cutoff we had ${S.rsvps.length} RSVPs. Using each
+registrant's attendance history, we forecast ${c.mean.toFixed(1)} attendees
+(likely ${c.lo}–${c.hi}). Per office policy the order was set at the
+${Math.round(c.q*100)}th percentile of that forecast${c.tray!==c.whole?`, rounded to the caterer's
+groups of ${S.ev.tray}`:""}${S.reason?`. Staff adjusted the order: ${S.reason}`:""}.
+
+Attendance ${a>=c.lo&&a<=c.hi?"fell within":"fell outside"} the predicted range. Unused meals: ${Math.max(0,S.order-a)},
+compared with ${Math.max(0,S.rsvps.length-a)} had we ordered one meal per RSVP.`}
+
+function render(){
+  document.getElementById("rail").innerHTML=railHTML();
+  document.getElementById("main").innerHTML=VIEWS[S.view](S.view);
+  document.getElementById("log").innerHTML=logHTML();
+}
+function agent(fn,ms){S.busy=true;render();setTimeout(()=>{S.busy=false;fn();render()},ms||650)}
+
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.ev){S.ev[t.dataset.ev]=t.type==="number"||t.dataset.ev==="ratio"?+t.value:t.value}else if(t.dataset.bind){S[t.dataset.bind]=t.value}});
+document.addEventListener("change",e=>{if(e.target.dataset.ev)S.ev[e.target.dataset.ev]=e.target.type==="number"||e.target.dataset.ev==="ratio"?+e.target.value:e.target.value});
+document.getElementById("reset").addEventListener("click",()=>{S=fresh();clock=new Date("2026-10-23T09:00:00");render()});
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g&&!g.disabled){S.view=+g.dataset.go;render();return}
+  const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const i=S.view;const s=SPEAKERS[S.short[S.spk]];
+  switch(b.dataset.act){
+    case"submitReq":if(S.done.has(0)){S.pre=null;S.draftPre="";S.fiscal="draft";S.cut=null;S.order=null;S.memo="";[1,2,3,4,5].forEach(k=>S.done.delete(k))}log("Staff",`Submitted request: ${S.ev.name}, ${S.ev.format.toLowerCase()}`);finish(0);break;
+    case"runPre":return agent(()=>{S.pre=forecastPre();log("AI",`Forecast ${S.pre.mean.toFixed(1)} attendees from past show rates; suggests pre-approving ${S.pre.head}`)});
+    case"next":log("Staff",`Approved: ${STEPS[i].t.toLowerCase()}`);finish(i);break;
+    case"skip":log("AI","Virtual event, catering step skipped");finish(i);break;
+    case"runDraftPre":return agent(()=>{S.draftPre=draftPreText();log("AI","Drafted meal pre-approval form")});
+    case"submitFiscal":S.fiscal="submitted";log("Staff",`Submitted pre-approval to fiscal (${money(S.pre.total)})`);break;
+    case"fiscalOK":S.fiscal="approved";log("Fiscal",`Approved up to ${S.pre.head} meals`);break;
+    case"fiscalQ":S.fiscal="question";S.fiscalQ=`Why request ${S.pre.head} meals when you expect ${S.ev.expected} RSVPs?`;log("Fiscal","Asked about the requested headcount");return agent(()=>{S.fiscalA=fiscalAnswer();log("AI","Drafted reply to fiscal using attendance history")});
+    case"sendFiscalA":log("Staff","Sent reply to fiscal");S.fiscal="submitted";break;
+    case"runCut":return agent(()=>{S.cut=forecastCut();log("AI",`Rescored ${S.rsvps.length} RSVPs; recommends ${S.cut.rec} meals`)},900);
+    case"placeOrder":{const err=document.getElementById("o-err");const ov=S.override===""?null:+S.override;if(ov!==null&&(ov<1||ov>S.cut.cap)){err.textContent=`Enter a number from 1 to the approved ${S.cut.cap}.`;err.hidden=false;return}if(ov!==null&&ov!==S.cut.rec&&!S.reason.trim()){err.textContent="Add a one-line reason for the override.";err.hidden=false;return}S.order=ov??S.cut.rec;if(ov===null||ov===S.cut.rec)S.reason="";log("Staff",`Placed catering order: ${S.order} meals${S.reason?" (override)":""}`);finish(4);break}
+    case"runMemo":{const err=document.getElementById("a-err");if(S.actual===""||+S.actual<0){err.textContent="Enter the number of people who attended.";err.hidden=false;return}S.actual=+S.actual;return agent(()=>{S.memo=memoText();log("AI","Completed decision record and drafted variance note")})}
+    case"up":{const n=+b.dataset.n;[S.short[n-1],S.short[n]]=[S.short[n],S.short[n-1]];S.invite="";break}
+    case"runInvite":return agent(()=>{S.invite=inviteText();log("AI",`Drafted invitation to ${s.name}`)});
+    case"send":S.sent=true;S.reply="waiting";log("Staff",`Sent invitation to ${s.name}`);finish(8);break;
+    case"accept":S.reply="accepted";log("Speaker",`${s.name} accepted`);break;
+    case"decline":log("Speaker",`${s.name} declined`);S.spk++;S.invite="";S.sent=false;[7,8,9].forEach(k=>S.done.delete(k));S.view=7;log("AI",`Moving to next on shortlist: ${SPEAKERS[S.short[S.spk]].name}`);break;
+    case"runPrep":return agent(()=>{S.prep=STAFF_FREE.filter(x=>SPK_FREE.includes(x)).slice(0,2);log("AI",`Found ${S.prep.length} shared slots and drafted Teams invites`)});
+    case"confirmPrep":S.prepOK=true;log("Staff","Confirmed prep calls; invites sent");finish(10);break;
+    case"runBrief":return agent(()=>{S.brief=briefText();log("AI","Drafted speaker brief; scheduled 3 reminders")});
+  }
+  render();
+});
+render();
+})();
+</script>
+</html>

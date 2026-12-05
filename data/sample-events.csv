@@ -1,0 +1,16 @@
+name,type,date,rsvps,servings_ordered,servings_left_over,ran_out,food_style,servings_per_tray,cost_per_serving
+Careers in Business,Career panel,2027-02-11,30,18,2,no,boxed,,18
+Python Night,Hands-on workshop,2026-10-08,22,22,6,no,boxed,,18
+Alumni in FinTech,Career panel,2026-09-24,35,35,18,no,boxed,,18
+Employer Mixer,Networking night,2026-04-30,36,30,0,yes,boxed,,18
+Fintech Night,Evening talk,2026-04-16,26,26,13,no,boxed,,18
+Careers in Healthcare Analytics,Evening talk,2026-03-19,22,22,11,no,boxed,,18
+Women in Analytics Panel,Career panel,2026-03-05,26,26,15,no,boxed,,18
+SQL for Interviews,Hands-on workshop,2026-02-26,18,18,8,no,boxed,,18
+From MSBAPM to Product,Evening talk,2026-02-12,25,25,9,no,boxed,,18
+Fall Networking Night,Networking night,2025-11-20,40,40,16,no,boxed,,18
+AI in Financial Services,Evening talk,2025-11-06,30,30,15,no,boxed,,18
+Tableau Workshop,Hands-on workshop,2025-10-23,20,20,5,no,boxed,,18
+Life as a Data Scientist,Evening talk,2025-10-09,28,28,9,no,boxed,,18
+Consulting Careers Panel,Career panel,2025-10-02,31,31,13,no,boxed,,18
+Careers in Risk Analytics,Evening talk,2025-09-18,24,24,10,no,boxed,,18
