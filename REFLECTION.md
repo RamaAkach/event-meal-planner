@@ -11,8 +11,23 @@
 
 ## What did not work
 
-- **Our early scope was too broad.** Update 1 tried to cover too much for one semester.
-- **Predicting individual attendance (Update 2)** was complex, needed student-level records, and still didn't tell us how much food would be eaten.
+- **Update 1 (October): adding speaker booking made the project too broad and too complex.**
+  Our first prototype tried to automate two workflows at once: planning and pre-approving events, and booking guest speakers. Speaker booking turned out to be the harder part, for these reasons:
+  - It depends on **outside speakers**, who don't share their calendars and often take days to reply, so the process is hard to automate.
+  - It involves a lot of **back-and-forth emails** (invitations, follow-ups, rescheduling, prep meetings), and much of it needs a personal touch.
+  - It's **hard to measure**. Unlike catering, there's no clear number, like meals wasted or dollars saved, to show the tool works.
+  - It overlaps with the **Microsoft Copilot scheduling tools** the university already offers.
+
+  The professor's feedback was to focus on the one step we could make truly work, so we dropped speaker booking.
+
+- **Update 2 (November): the forecasting was too complex.**
+  We narrowed the focus to planning, but built a forecast that predicted **which individual students would attend**, using each student's past attendance. That approach had several problems:
+  - It needed **student-level records** (emails and attendance history), which raised **privacy (FERPA)** concerns, even though we converted emails to anonymous IDs.
+  - It relied on **exports from university systems** like Slate and sign-in sheets, which added steps for staff.
+  - The math (per-student probabilities, percentiles and confidence ranges) was **hard to explain** to staff and the fiscal office.
+  - Most importantly, it predicted **attendance, not food**. Knowing who shows up doesn't tell you how much they'll eat.
+
+  The professor asked us to simplify, base the forecast on food instead of headcount, remove integrations with university systems, and show results in plain language. That led to our final design: one **food rate** per event type.
 - **No real data.** The office's records are spread across systems and include student information, so our evaluation relies on synthetic data. The method is tested; real-world accuracy is not yet proven.
 - **Platform fit.** The prototype runs best on Claude, which staff don't have. We had to plan a separate path (a single file now, Excel and Copilot later) for real use.
 - **Rework on presentation materials.** Several rounds of fixes to the video (wording, captions, timing, readability) took time we could have planned for earlier.
