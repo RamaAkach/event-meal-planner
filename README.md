@@ -116,11 +116,13 @@ Per-event results are in [`evaluation/results.csv`](evaluation/results.csv).
 
 ## 6. How the project evolved
 
+The **▶ open** links run each version in your browser (they need GitHub Pages switched on). The **code** links show the source file.
+
 | Version | What it did | What we learned |
 |---|---|---|
-| **Update 1 · Oct** ([file](docs/earlier-versions/update1-oct-two-step-workflow.html)) | A two-step workflow covering event planning and speaker booking | Too broad for one semester; focus on the step that matters most |
-| **Update 2 · Nov** ([file](docs/earlier-versions/update2-nov-attendance-forecast.html)) | Planning only, predicting which individual students would attend | Complex, needed student-level data, and attendance doesn't equal food eaten |
-| **Final · Dec** ([file](prototype/index.html)) | A food rate per event type, with a buffer, leftover tracking and email drafts | Simple, explainable, no student data, and it improves with every event |
+| **Update 1 · Oct**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update1-oct-two-step-workflow.html) · [code](docs/earlier-versions/update1-oct-two-step-workflow.html) | A two-step workflow covering event planning and speaker booking | Too broad for one semester; focus on the step that matters most |
+| **Update 2 · Nov**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/docs/earlier-versions/update2-nov-attendance-forecast.html) · [code](docs/earlier-versions/update2-nov-attendance-forecast.html) | Planning only, predicting which individual students would attend | Complex, needed student-level data, and attendance doesn't equal food eaten |
+| **Final · Dec**<br>[▶ open](https://ramaakach.github.io/event-meal-planner/prototype/) · [code](prototype/index.html) | A food rate per event type, with a buffer, leftover tracking and email drafts | Simple, explainable, no student data, and it improves with every event |
 
 ## 7. Recommendations
 
